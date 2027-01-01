@@ -3,6 +3,7 @@ package org.firstinspires.ftc.teamcode.sim.shot;
 import org.firstinspires.ftc.teamcode.core.Alerts;
 import org.firstinspires.ftc.teamcode.core.ComputeWorker;
 import org.firstinspires.ftc.teamcode.game.Alliance;
+import org.firstinspires.ftc.teamcode.game.BallType;
 import org.firstinspires.ftc.teamcode.game.HiveModel;
 import org.firstinspires.ftc.teamcode.game.TagMap;
 import org.firstinspires.ftc.teamcode.shot.FireMode;
@@ -22,8 +23,10 @@ import org.firstinspires.ftc.teamcode.sim.SimShotSurfaces;
  * The robot's own {@link ShotStep}, fed the rig's noisy inputs and only what {@link ShotRig.Known} says. The gate runs
  * in AUTO_SCORE at calibration stage C2. <p> It learns from each fired shot as the practice trims do. When a trim
  * passes half its bound it stands in for the team's refit: the piece's efficiency terms are scaled by that trim times
- * the mean residual left, and the trims are re-seeded. Without it the drawn world's efficiency drift passes the trim
- * bound within 200 shots.
+ * the median residual left, and the trims are re-seeded. Without it the drawn world's efficiency drift passes the trim
+ * bound within 200 shots. <p> When a shot needs more speed than the motor has and the learned efficiency is
+ * under {@link #WORN_ETA_SHARE}, the team fits new wheels and goes
+ * back to the shipped efficiency.
  */
 public final class SolverPolicy implements ShotPolicy {
     private final ShotStep step;
@@ -57,10 +60,32 @@ public final class SolverPolicy implements ShotPolicy {
     public int learned;
     public int refits;
     private final ShotParams p;
+    private final ShotRig rig;
+    private boolean wheelsSpent;
+    /** The last attempt needed more wheel speed than there is. */
+    public boolean wheelLimited;
+    public int wheelSets = 1;
+    /** Shots of each set the team has taken off. */
+    public final java.util.List<Integer> shotsPerSet = new java.util.ArrayList<>();
+    /** Wheels are worn below this share of their shipped efficiency (runbook). */
+    public static final double WORN_ETA_SHARE = 0.75;
 
+    /** Exactly the shipped values. */
     public SolverPolicy(ShotRig rig) {
+        this(rig, false);
+    }
+
+    /** {@code measured}: the spread allowances as the runbook's stage 3 would find them in this world. */
+    public SolverPolicy(ShotRig rig, boolean measured) {
+        this.rig = rig;
         p = ShotParams.defaults();
         p.calStage = ShotParams.STAGE_C2;
+        if (measured) {
+            // the observer's error is in wheelVarRel, and the crossings spread no wider than the other terms say
+            p.sigmaWheelRel = 0.0;
+            p.sigmaModelLatM = 0.0;
+            p.sigmaModelVertM = 0.0;
+        }
         step = new ShotStep(p, null, new Alerts(), ComputeWorker.inline(() -> 0L), false, null,
                 SimShotSurfaces.COMMITTED);
         hive.setShotParams(p);
@@ -82,6 +107,9 @@ public final class SolverPolicy implements ShotPolicy {
 
     @Override
     public void reset(ShotRig.Known known) {
+        if (wheelsSpent) {
+            newWheels();
+        }
         step.resetOpMode();
         alliance = known.alliance == 1 ? Alliance.BLUE : Alliance.RED;
         hive.reset();
@@ -92,6 +120,7 @@ public final class SolverPolicy implements ShotPolicy {
     @Override
     public void decide(ShotRig.Known known, ShotInputs in, Decision out) {
         hive.target(alliance, (long) (known.tNowS * 1e9), in.target);
+        step.solver().setFeedWindow(known.feeding);
         step.solveAndGate(alliance, FireMode.AUTO_SCORE, 0.0, sol, fire);
         out.feasible = sol.feasible;
         if (sol.feasible || sol.turretRad != 0.0) {
@@ -108,6 +137,12 @@ public final class SolverPolicy implements ShotPolicy {
             out.predZ = sol.crossZ;
         }
         out.pMake = sol.feasible ? sol.pMake : Double.NaN;
+        if (known.feeding) {
+            return;
+        }
+        int pc = known.piece == BallType.POLLEN ? ShotParams.POLLEN : ShotParams.NECTAR;
+        wheelLimited = !sol.feasible && (sol.noShotBits & NoShotReason.WHEEL_LIMIT) != 0;
+        wheelsSpent = wheelLimited && p.eta0(pc) < WORN_ETA_SHARE * ShotParams.defaults().eta0(pc);
         out.fire = fire.permit;
         if (fire.permit) {
             step.gate().noteFired(in.tNowS, in.target, in.piece);
@@ -160,16 +195,27 @@ public final class SolverPolicy implements ShotPolicy {
             residN[pc]++;
             if (trim.refitNeeded && residN[pc] >= REFIT_MIN_SHOTS) {
                 int n = Math.min(residN[pc], REFIT_WINDOW);
-                double mean = 0.0;
-                for (int i = 0; i < n; i++) {
-                    mean += resid[pc][i];
-                }
-                mean = n > 0 ? mean / n : 0.0;
+                // the median: one ball off a rim must not move the fit
+                double[] sorted = java.util.Arrays.copyOf(resid[pc], n);
+                java.util.Arrays.sort(sorted);
+                double mid = n > 0 ? 0.5 * (sorted[(n - 1) / 2] + sorted[n / 2]) : 0.0;
                 double t = trim.trimV(pc, trim.lastRaised, pendingRangeM);
-                refit(trim, pc, (1.0 + t) * (1.0 + mean) - 1.0, t);
+                refit(trim, pc, (1.0 + t) * (1.0 + mid) - 1.0, t);
                 residN[pc] = 0;
             }
         }
+    }
+
+    private void newWheels() {
+        wheelsSpent = false;
+        wheelSets++;
+        shotsPerSet.add(rig.world.shots);
+        rig.world.shots = 0;
+        ShotParams fresh = ShotParams.defaults();
+        refit(step.trim(), ShotParams.POLLEN, fresh.eta0Pollen / p.eta0Pollen - 1.0, 0.0);
+        refit(step.trim(), ShotParams.NECTAR, fresh.eta0Nectar / p.eta0Nectar - 1.0, 0.0);
+        residN[ShotParams.POLLEN] = 0;
+        residN[ShotParams.NECTAR] = 0;
     }
 
     /** Folds {@code m} into the piece's efficiency and keeps every other trim. */

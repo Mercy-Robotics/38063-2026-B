@@ -63,6 +63,8 @@ public final class LocSignals {
     public double odomHeadingRad;
     /** A Pinpoint reset was confirmed this loop. */
     public boolean resetSeen;
+    /** That reset can be the robot's own INIT gyro zero, taken on a still robot: the pose is as good as before it. */
+    public boolean ownInitZero;
     public boolean odomUnreliable;
 
     // GyroGuard and PinpointSetup
@@ -90,8 +92,10 @@ public final class LocSignals {
     public boolean imuHeadingFresh;
     /** The yaw of that sample (the IMU's own zero). */
     public double imuYawRad;
-    /** The IMU-to-field offset saved at the last agreeing check. */
+    /** The IMU-to-field offset taken at the seed and at the full tag fits since. */
     public double imuOffsetRad;
+    /** On a trip: how far the Pinpoint and the IMU disagree. */
+    public double headingDoubtRad;
     /** AUTO is running, or IMU mode is on. */
     public boolean fastHeadingWanted;
     /** The Pinpoint heading is in doubt. */
@@ -114,6 +118,7 @@ public final class LocSignals {
         odomAccepted = false;
         odomReason = RejectReason.NONE;
         resetSeen = false;
+        ownInitZero = false;
         imuHeadingFresh = false;
         tripReason = RejectReason.NONE;
         events = 0L;

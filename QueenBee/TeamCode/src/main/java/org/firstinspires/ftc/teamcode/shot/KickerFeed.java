@@ -1,11 +1,19 @@
 package org.firstinspires.ftc.teamcode.shot;
 
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
+import org.firstinspires.ftc.teamcode.io.IndexerOutputs;
 
-/** The ball's speed into the pinch, by lift state. */
+/**
+ * The ball's climb from the column to the wheels, by lift state: its speed into the pinch and its time. {@code frac} is
+ * {@link ShotInputs#feedFrac}: in a battery sag the column throws slower.
+ */
 public final class KickerFeed {
-    /** Above this lift height the shot counts as raised (feed speed and trims). */
+    /** Above this lift height the shot counts as raised (feed speed, climb, and trims). */
     public static final double RAISED_ABOVE_M = 0.5 * QbConfig.Lift.TRAVEL_M;
+    /** The column's throw at the indexer's full forward volts, with no drag (m/s). */
+    static final double THROW_MPS = QbConfig.Indexer.BALL_SPEED_MPS * IndexerOutputs.MAX_FORWARD_V / 12.0;
+    /** Column top to the wheels with the lift down (m) [CAD layout]. */
+    static final double CLIMB_M = 0.113;
 
     private final ShotParams params;
 
@@ -13,8 +21,31 @@ public final class KickerFeed {
         this.params = params;
     }
 
-    public double speed(boolean raised) {
-        return raised ? params.feedRaisedMps : params.feedDownMps;
+    /** m/s; 0 = the ball falls short of the wheels. */
+    public double speed(boolean raised, double frac) {
+        double full = raised ? params.feedRaisedMps : params.feedDownMps;
+        return Math.sqrt(Math.max(0.0, full * full - THROW_MPS * THROW_MPS * (1.0 - frac * frac)));
+    }
+
+    /** False: do not fire. The lift goes down for a score (see {@code LiftMachine}), which speeds the feed up. */
+    public boolean reaches(double liftM, double frac) {
+        return speed(raised(liftM), frac) >= params.feedMinMps;
+    }
+
+    /** Added to the measured command-to-release time, which is taken with the lift down and no sag (s). */
+    public double lateS(boolean raised, double frac) {
+        return climbS(raised, frac) - climbS(false, 1.0);
+    }
+
+    /** The throw less gravity over the climb, with no drag (m/s): the defaults until the feed speeds are measured. */
+    static double noDragMps(boolean raised) {
+        double climb = CLIMB_M + (raised ? QbConfig.Lift.TRAVEL_M : 0.0);
+        return Math.sqrt(Math.max(0.0, THROW_MPS * THROW_MPS - 2.0 * 9.80665 * climb));
+    }
+
+    private double climbS(boolean raised, double frac) {
+        double climb = CLIMB_M + (raised ? QbConfig.Lift.TRAVEL_M : 0.0);
+        return 2.0 * climb / (THROW_MPS * frac + speed(raised, frac));
     }
 
     public static boolean raised(double liftM) {

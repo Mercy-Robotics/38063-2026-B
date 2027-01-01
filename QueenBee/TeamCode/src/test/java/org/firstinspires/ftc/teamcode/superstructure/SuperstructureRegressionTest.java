@@ -4,7 +4,12 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import org.firstinspires.ftc.teamcode.config.QbTuning;
+import org.firstinspires.ftc.teamcode.config.TuningShadow;
+import org.firstinspires.ftc.teamcode.config.TuningSnapshot;
 import org.firstinspires.ftc.teamcode.io.MatchInputs;
+import org.firstinspires.ftc.teamcode.subsystems.Shovel;
+import org.firstinspires.ftc.teamcode.teleop.TeleOpMode;
 import org.junit.Test;
 
 public class SuperstructureRegressionTest {
@@ -56,6 +61,124 @@ public class SuperstructureRegressionTest {
         }
         assertTrue("the intake never ran forward", ran);
         assertEquals(SuperState.Pocket.UNKNOWN, r.s().pocketRight);
+    }
+
+    @Test
+    public void aReverseWithAnEmptyLaneClearsTheRightPocket() {
+        SuperRig r = new SuperRig();
+        r.startTeleOp(); // entry 0
+        r.req.ask(Goal.COLLECT, Requests.Source.AUTO);
+        for (int i = 0; i < 30; i++) {
+            r.loop();
+        }
+        assertEquals(SuperState.Pocket.UNKNOWN, r.s().pocketRight);
+        r.req.clear();
+        r.req.ask(Goal.GENTLE_REVERSE, Requests.Source.AUTO);
+        for (int i = 0; i < 30; i++) {
+            r.loop();
+        }
+        assertEquals(SuperState.Pocket.EMPTY, r.s().pocketRight);
+    }
+
+    @Test
+    public void aRuleStopSendsTheShovelNothingNew() {
+        TuningSnapshot saved = TuningSnapshot.take();
+        try {
+            QbTuning.Shovel.STOW_SERVO_POS = 0.93; // a measured robot
+            TuningShadow.bump();
+            SuperRig r = new SuperRig();
+            r.startTeleOp();
+            r.loop();
+            assertTrue("moving to STOW", r.out.shovel.commanded);
+            r.req.ask(Goal.IDLE, Requests.Source.RULE);
+            r.loop();
+            assertFalse("a stop sent the shovel a move", r.out.shovel.commanded);
+        } finally {
+            saved.restore();
+            TuningShadow.bump();
+        }
+    }
+
+    /** The servo lost power between AUTO and TELEOP: the bail lies at 4 deg, and nobody confirmed the lift zero again. */
+    @Test
+    public void aBailThatFellBeforeTeleOpIsStowedOnceTheLiftFindsItsZero() {
+        bailFell(true);
+    }
+
+    /** The hand-off was refused too: the turret re-homes, but only after the bail is in. */
+    @Test
+    public void aBailThatFellIsStowedWithNoTurretZeroEither() {
+        bailFell(false);
+    }
+
+    private static void bailFell(boolean turretZero) {
+        TuningSnapshot saved = TuningSnapshot.take();
+        try {
+            QbTuning.Shovel.STOW_SERVO_POS = 0.93;
+            QbTuning.Shovel.FB_V_AT_STOW = 0.5;
+            QbTuning.Shovel.FB_V_AT_INSERT = 2.5;
+            TuningShadow.bump();
+            SuperRig r = new SuperRig();
+            Shovel map = r.sup.shovel.shovel;
+            r.in.lift.rawCounts = 300;
+            r.startTeleOp();
+            r.sup.lift.invalidate();
+            if (!turretZero) {
+                r.sup.zero.invalidate();
+            }
+            double servoDeg = map.servoDegFor(4.0);
+            boolean sent = false;
+            for (int k = 0; k < 150; k++) {
+                r.in.shovel.feedbackV[0] = 0.5 + servoDeg / map.insertServoDeg() * 2.0;
+                r.loop();
+                assertFalse("loop " + k + ": FAULT", r.sup.shovel.faulted());
+                if (!r.sup.lift.zeroValid()) {
+                    assertFalse("loop " + k + ": the bail moved with the lift height unknown", r.out.shovel.commanded);
+                }
+                if (r.out.shovel.commanded) {
+                    sent = true;
+                    double want = (r.out.shovel.positionCmd - map.stowServoPos) * map.servoDegPerUnit / map.servoSign;
+                    servoDeg += Math.max(-6.0, Math.min(6.0, want - servoDeg));
+                }
+                r.in.turret.rawCounts += Math.round(r.out.turret.power * 300.0);
+            }
+            assertTrue("the lift never found its zero", r.sup.lift.zeroValid());
+            assertEquals(300, r.sup.lift.zeroCounts());
+            assertTrue(sent);
+            assertEquals(ShovelPose.STOW, r.s().shovelPose);
+            assertTrue("shots still blocked", r.sup.shovel.clearForShots());
+        } finally {
+            saved.restore();
+            TuningShadow.bump();
+        }
+    }
+
+    /** The encoder cable comes off while the turret turns: the count freezes, and the error never shrinks. */
+    @Test
+    public void anUnpluggedTurretEncoderCutsThePowerForGood() {
+        SuperRig r = new SuperRig();
+        r.req.initConfirm = true;
+        r.loop();
+        r.req.initConfirm = false;
+        r.in.match.phase = MatchInputs.Phase.RUNNING;
+        r.in.match.started = true;
+        r.req.mode = TeleOpMode.MANUAL;
+        double poweredS = 0.0;
+        double onS = 0.0;
+        for (int k = 0; k < 500; k++) {
+            r.req.ask(Goal.MANUAL, Requests.Source.DRIVER);
+            r.req.fireAsked = true;
+            r.loop();
+            boolean on = Math.abs(r.out.turret.power) > 0.2;
+            onS = on ? onS + SuperRig.DT : 0.0;
+            poweredS = Math.max(poweredS, onS);
+        }
+        assertTrue("the turret was never driven", poweredS > 0.1);
+        assertTrue("power for " + poweredS + " s with no counts", poweredS <= 0.3);
+        assertEquals(0.0, r.out.turret.power, 0.0);
+        assertFalse(r.sup.zero.valid());
+        assertTrue("no re-home by a dead count", r.sup.rehome.faulted());
+        assertEquals(SuperState.Zero.FAULT, r.s().zero);
     }
 
     @Test
@@ -116,7 +239,7 @@ public class SuperstructureRegressionTest {
         }
         assertTrue(j.faulted());
         assertEquals(0.0, j.apply(t, 1.0), 0.0);
-        j.clearFaultByDriver();
+        j.clearFaultByDriver(Double.POSITIVE_INFINITY);
         assertFalse(j.faulted());
         assertEquals(JamWatch.Clear.NONE, j.clear());
         assertEquals(1.0, j.apply(t + DT, 1.0), 0.0);

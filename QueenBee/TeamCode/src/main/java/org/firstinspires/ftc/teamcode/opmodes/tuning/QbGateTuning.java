@@ -4,17 +4,21 @@ import com.kinetic.KineticTestGuard;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
 import org.firstinspires.ftc.teamcode.check.GateTuningProgram;
+import org.firstinspires.ftc.teamcode.config.QbTuning;
+import org.firstinspires.ftc.teamcode.io.IndexerPowerLimit;
 import org.firstinspires.ftc.teamcode.superstructure.GateCrank;
 
 /** Measures the gate crank's speed for {@code GateCrank.rateTurnsPerS} from ball edges on S2. */
 @TeleOp(name = "QB Gate Tuning", group = "Queen Bee Tuning")
 public final class QbGateTuning extends TuningOpMode {
+    private final IndexerPowerLimit limit = new IndexerPowerLimit();
     private final GateTuningProgram program = new GateTuningProgram(
             2.0 * Math.PI * new GateCrank().rateTurnsPerS);
     private boolean lastBlocked;
 
     @Override
     void setUp() {
+        limit.directionVerified = QbTuning.Indexer.DIRECTION_VERIFIED;
     }
 
     @Override
@@ -30,6 +34,8 @@ public final class QbGateTuning extends TuningOpMode {
     @Override
     void read() {
         parts.indexer().updateInputs(in.indexer);
+        limit.update(tS, in.hub);
+        limit.apply(out.indexer);
     }
 
     @Override
@@ -38,7 +44,7 @@ public final class QbGateTuning extends TuningOpMode {
         lastBlocked = in.indexer.s2Blocked;
         program.update(in.gamepad, tS, edge);
         out.indexer.gatePower = guard.clamp(program.gatePower());
-        out.indexer.rollerPower = guard.clamp(program.indexerPower());
+        out.indexer.rollerPower = out.indexer.limited(guard.clamp(program.indexerPower()));
     }
 
     @Override

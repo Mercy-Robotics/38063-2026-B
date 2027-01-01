@@ -11,6 +11,8 @@ public final class Task {
     public double headingRad;
     /** Balls to fire (SHOOT) or expected to collect (COLLECT_*). */
     public int count;
+    /** COLLECT_*: the capture drive goes on this far past the first ball, to the last one of its lane (m). */
+    public double laneM;
     /** SHOOT while driving to the goal. */
     public boolean onTheMove;
     /** Latest end time (s). */
@@ -26,6 +28,7 @@ public final class Task {
         yM = 0.0;
         headingRad = 0.0;
         count = 0;
+        laneM = 0.0;
         onTheMove = false;
         deadlineS = 0.0;
         durationS = 0.0;
@@ -39,6 +42,7 @@ public final class Task {
         yM = o.yM;
         headingRad = o.headingRad;
         count = o.count;
+        laneM = o.laneM;
         onTheMove = o.onTheMove;
         deadlineS = o.deadlineS;
         durationS = o.durationS;

@@ -35,9 +35,11 @@ public enum FireReason {
     /** Only with a verify lane. */
     VERIFY_STALE(24),
     /** Stage under C2 for AUTO_SCORE and AUTO, the lob bench test not passed, or the ring depth unmeasured. */
-    UNCALIBRATED(25);
+    UNCALIBRATED(25),
+    /** At this lift height and battery the column throws the ball short of the wheels. */
+    FEED_SHORT(26);
 
-    public static final int COUNT = 26;
+    public static final int COUNT = 27;
 
     private static final FireReason[] BY_CODE = values();
 

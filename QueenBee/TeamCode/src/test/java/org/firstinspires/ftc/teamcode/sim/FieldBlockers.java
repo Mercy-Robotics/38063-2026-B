@@ -98,33 +98,27 @@ public final class FieldBlockers {
 
     /** HIVE base as static contact boxes (center x, y, half x, half y) into {@code out}; returns 6. */
     public static int hiveContactBoxes(double[] out) {
-        double mid = FieldConfig.FIELD_SIZE_M / 2.0;
         double hx = HIVE_FRAME_HALF_X_M - HIVE_LEG_M / 2.0;
         double hy = HIVE_FRAME_DEPTH_M / 2.0 - HIVE_LEG_M / 2.0;
         double leg = HIVE_LEG_M / 2.0;
         int n = 0;
         for (int sxSign = -1; sxSign <= 1; sxSign += 2) {
             for (int sySign = -1; sySign <= 1; sySign += 2) {
-                n = putBox(out, n, mid + sxSign * hx, mid + sySign * hy, leg, leg);
+                n = putBox(out, n, SimTruth.fieldX(sxSign * hx, sySign * hy), SimTruth.fieldY(sxSign * hx, sySign * hy), leg, leg);
             }
         }
         for (int sxSign = -1; sxSign <= 1; sxSign += 2) {
-            n = putBox(out, n, mid + sxSign * hx, mid, leg, hy - leg);
+            n = putBox(out, n, SimTruth.fieldX(sxSign * hx, 0.0), SimTruth.fieldY(sxSign * hx, 0.0), leg, hy - leg);
         }
         return n;
     }
 
     /** FLOWER pipes as static contact circles (x, y, r) into {@code out}; returns 4. */
     public static int flowerPipes(double[] out) {
-        double r = FieldConfig.FLOWER_TOP_OPENING_M / 2.0;
-        double[] xy = {FieldConfig.FLOWER_RED_WALL_AXIS_X_M, FieldConfig.FLOWER_RED_WALL_AXIS_Y_M,
-                FieldConfig.FLOWER_REAR_AXIS_X_M, FieldConfig.FLOWER_REAR_AXIS_Y_M,
-                FieldConfig.FLOWER_BLUE_WALL_AXIS_X_M, FieldConfig.FLOWER_BLUE_WALL_AXIS_Y_M,
-                FieldConfig.FLOWER_AUDIENCE_AXIS_X_M, FieldConfig.FLOWER_AUDIENCE_AXIS_Y_M};
         for (int i = 0; i < 4; i++) {
-            out[3 * i] = xy[2 * i];
-            out[3 * i + 1] = xy[2 * i + 1];
-            out[3 * i + 2] = r;
+            out[3 * i] = SimTruth.flowerX[i];
+            out[3 * i + 1] = SimTruth.flowerY[i];
+            out[3 * i + 2] = SimTruth.RING_R;
         }
         return 4;
     }
@@ -200,31 +194,30 @@ public final class FieldBlockers {
 
     /** The fixed field elements: the two HIVEs' legs and the four FLOWERs. */
     FieldBlockers addFieldElements() {
-        double mid = FieldConfig.FIELD_SIZE_M / 2.0;
         double hx = HIVE_FRAME_HALF_X_M - HIVE_LEG_M / 2.0;
         double hy = HIVE_FRAME_DEPTH_M / 2.0 - HIVE_LEG_M / 2.0;
         double leg = HIVE_LEG_M / 2.0;
         for (int sxSign = -1; sxSign <= 1; sxSign += 2) {
             for (int sySign = -1; sySign <= 1; sySign += 2) {
-                addBox(mid + sxSign * hx, mid + sySign * hy, leg, leg, 0.0, 0.0, FieldConfig.HIVE_PIVOT_Z_M,
+                addBox(SimTruth.fieldX(sxSign * hx, sySign * hy), SimTruth.fieldY(sxSign * hx, sySign * hy), leg, leg,
+                        StrictMath.atan2(SimTruth.frameSin, SimTruth.frameCos), 0.0, FieldConfig.HIVE_PIVOT_Z_M,
                         Kind.HIVE);
             }
         }
-        flower(FieldConfig.FLOWER_RED_WALL_AXIS_X_M, FieldConfig.FLOWER_RED_WALL_AXIS_Y_M, true);
-        flower(FieldConfig.FLOWER_REAR_AXIS_X_M, FieldConfig.FLOWER_REAR_AXIS_Y_M, false);
-        flower(FieldConfig.FLOWER_BLUE_WALL_AXIS_X_M, FieldConfig.FLOWER_BLUE_WALL_AXIS_Y_M, true);
-        flower(FieldConfig.FLOWER_AUDIENCE_AXIS_X_M, FieldConfig.FLOWER_AUDIENCE_AXIS_Y_M, false);
+        for (int i = 0; i < 4; i++) {
+            flower(SimTruth.flowerX[i], SimTruth.flowerY[i], i % 2 == 0, SimTruth.flowerTurn[i]);
+        }
         return this;
     }
 
     /** One FLOWER: the base plate against its wall and the pipe on its axis [est]. */
-    private void flower(double ax, double ay, boolean onSideWall) {
+    private void flower(double ax, double ay, boolean onSideWall, double turnRad) {
         double along = FieldConfig.FLOWER_BRACKET_ALONG_WALL_M / 2.0;
         double out = FieldConfig.FLOWER_AXIS_FROM_WALL_M;
         // The plate spans from the wall face to twice the axis distance; its center is on the axis.
         double halfX = onSideWall ? out : along;
         double halfY = onSideWall ? along : out;
-        addBox(ax, ay, halfX, halfY, 0.0, 0.0, FieldConfig.FLOWER_BASE_PLATE_TOP_M, Kind.FLOWER);
+        addBox(ax, ay, halfX, halfY, turnRad, 0.0, FieldConfig.FLOWER_BASE_PLATE_TOP_M, Kind.FLOWER);
         addCylinder(ax, ay, FieldConfig.FLOWER_TOP_OPENING_M / 2.0, 0.0, FieldConfig.FLOWER_TOP_RING_TOP_M,
                 Kind.FLOWER);
     }

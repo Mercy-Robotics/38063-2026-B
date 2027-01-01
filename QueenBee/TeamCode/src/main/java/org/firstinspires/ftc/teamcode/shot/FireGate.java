@@ -41,6 +41,7 @@ public final class FireGate {
     public final Context ctx = new Context();
 
     private final ShotParams p;
+    private final KickerFeed feed;
 
     private boolean turretOn;
     private int loopsOk;
@@ -52,6 +53,7 @@ public final class FireGate {
 
     public FireGate(ShotParams params) {
         this.p = params;
+        this.feed = new KickerFeed(params);
     }
 
     public void reset() {
@@ -72,6 +74,14 @@ public final class FireGate {
         lastFireTargetId = target.id;
         lastFireTargetKind = target.kind;
         lastFirePiece = piece;
+    }
+
+    /** A volley at this target is under way and the robot stands still: every ball keeps the first one's aim. */
+    public boolean stillVolley(ShotInputs in) {
+        return fired && in.tNowS >= lastFireS && in.tNowS - lastFireS <= p.volleyGapS && in.target.id == lastFireTargetId
+                && in.target.kind == lastFireTargetKind && in.velocityValid
+                && Math.sqrt(in.vxMps * in.vxMps + in.vyMps * in.vyMps) < DriftLead.STILL_MAX_SPEED_MPS
+                && Math.abs(in.omegaRadPerS) < DriftLead.STILL_MAX_YAW_RAD_PER_S;
     }
 
     /** The last gate turn was at most {@code volleyGapS} ago, at the same target and piece. */
@@ -103,6 +113,8 @@ public final class FireGate {
         }
         if (in.hiveMidTip) {
             out.block(FireReason.HIVE_TIPPING, ctx.cameraAim ? FireReasons.SUB_TAG_ON_MOVING_CELL : FireReasons.SUB_NONE);
+        } else if (in.tipDue && !preset) {
+            out.block(FireReason.HIVE_TIPPING, FireReasons.SUB_TIP_DUE); // the driver's preset shot overrides the count
         }
         if (in.ehLost) {
             out.block(FireReason.EH_LOST);
@@ -356,6 +368,9 @@ public final class FireGate {
             out.block(FireReason.LIFT_MOVING, FireReasons.SUB_UNKNOWN_STATE);
         } else if (in.liftMoving || !(Math.abs(in.liftSpeedMps) <= p.liftMovingMps)) {
             out.block(FireReason.LIFT_MOVING);
+        }
+        if (in.liftKnown && !feed.reaches(in.liftM, in.feedFrac)) {
+            out.block(FireReason.FEED_SHORT);
         }
         if (!in.ballStaged) {
             out.block(FireReason.NO_BALL_STAGED);
