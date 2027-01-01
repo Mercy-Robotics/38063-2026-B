@@ -360,6 +360,30 @@ public class FireGateTest {
         assertTrue(eval(p, a, s, h).permit);
     }
 
+    /** A zero that nothing checked, with no fix since its re-home. A camera-aimed shot does not use the zero. */
+    @Test
+    public void anUncheckedTurretZeroBlocksAllButCameraAim() {
+        ShotParams p = params();
+        ShotInputs in = healthy();
+        ShotSolution s = solution(in);
+        for (FireMode m : new FireMode[]{FireMode.HAND_SHOT, FireMode.AUTO}) {
+            in.turretZeroUnchecked = true;
+            assertOnly(eval(p, in, s, m), FireReason.ZERO_INVALID, FireReasons.SUB_POSE_UNTRUSTED);
+            in.turretZeroUnchecked = false;
+            assertTrue(m.name(), eval(p, in, s, m).permit);
+        }
+        in.turretZeroUnchecked = true;
+        in.cellTagsVisible = true;
+        in.camAgeS = 0.05;
+        FireGate g = new FireGate(p);
+        g.ctx.cameraAim = true;
+        FireReasons out = new FireReasons();
+        g.evaluate(in, s, FireMode.AUTO, Double.NaN, out);
+        assertFalse(out.isBlocked(FireReason.ZERO_INVALID));
+        p.handShotIgnoresFix = true;
+        assertOnly(eval(p, in, s, FireMode.HAND_SHOT), FireReason.ZERO_INVALID, FireReasons.SUB_POSE_UNTRUSTED);
+    }
+
     @Test
     public void unknownBallOnlyWhenBothPieceChecksPass() {
         ShotParams p = params();

@@ -242,6 +242,26 @@ public class ComputeWorkerTest {
         }
     }
 
+    /** The message is read while the job still shows as posted, so no reader sees THREW without it. */
+    @Test
+    public void theErrorTextIsSetBeforeTheOutcomeShows() {
+        ComputeWorker w = ComputeWorker.inline(() -> 0L);
+        boolean[] posted = new boolean[1];
+        w.post(Priority.REBUILD, () -> {
+            throw new IllegalStateException() {
+                @Override
+                public String getMessage() {
+                    posted[0] = w.pending(Priority.REBUILD);
+                    return "bad row";
+                }
+            };
+        }, 0);
+        w.runInline(1);
+        assertTrue("the outcome showed before its text", posted[0]);
+        assertEquals(Outcome.THREW, w.lastOutcome(Priority.REBUILD));
+        assertTrue(w.lastThrow(), w.lastThrow().contains("bad row"));
+    }
+
     @Test
     public void aChunkThatThrowsAnErrorEndsItsJobAndTheThreadLives() throws Exception {
         ComputeWorker w = ComputeWorker.threaded(System::nanoTime);

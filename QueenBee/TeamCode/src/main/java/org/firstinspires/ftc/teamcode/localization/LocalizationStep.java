@@ -192,7 +192,8 @@ public final class LocalizationStep {
         // After START a Pinpoint reset moves its heading without a turn, so the heading check re-bases on it. Before
         // START the step is kept: the heading gate's IMU rule must see an INIT reset after the robot was turned.
         boolean resetExpected = odom.out().resetExpected;
-        boolean rebase = started && (sig.resetSeen || resetExpected || lastResetExpected);
+        // TELEOP has no such gate: its check starts at START, or the INIT reset itself would read as a disagreement.
+        boolean rebase = started && (sig.resetSeen || resetExpected || lastResetExpected) || startLoop && !auto;
         lastResetExpected = resetExpected;
         heading.process(sig.odomHeadingRad, sig.odomAccepted, rebase, loc.rangeLayer().offsetHeadingRad(), imu,
                 running, auto, ctx, sig);
@@ -372,6 +373,11 @@ public final class LocalizationStep {
         ownTurretZeroRad = turretZeroRad;
         ownLiftZeroValid = liftZeroValid;
         ownLiftZeroCounts = liftZeroCounts;
+    }
+
+    /** {@link LocFrame#turretZeroChecked}, for the next loop. */
+    public void setTurretZeroChecked(boolean checked) {
+        frame.turretZeroChecked = checked;
     }
 
     /** The TeleOp INIT confirm with no start pose. Ignored after START; one with a start pose goes through a seed. */

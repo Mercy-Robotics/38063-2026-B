@@ -9,9 +9,12 @@ import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
  * <li>Jump watch: a count that moves farther in one loop than the turret can turn. A jump to about 0 while the turret
  * is still is a Control Hub reset, which the last count repairs; any other jump makes the zero INVALID.</li>
  * <li>Dead encoder: an unplugged one still reads as connected, with a count that never changes. Power with no counts
- * makes the zero INVALID, and no re-home follows: it finds the stop by the count.</li>
+ * makes the zero INVALID. A blocked turret looks the same, so one re-home follows: it must move the count, and find the
+ * stop where the old zero says it is. That keeps the old zero. A jump in between loses the old zero.</li>
  * <li>Hand-off from AUTO to TeleOp through {@link Carry}.</li>
- * <li>Re-home: {@link TurretRehome} found the stop after START.</li>
+ * <li>Re-home: {@link TurretRehome} found the stop after START. With no old zero to match it may have been an obstacle,
+ * so the zero is not {@link #checked} until the tags agree. The real angle is then never below {@link #angleRad}, so only
+ * the +200 deg stop can come early: see {@link #provenRad}.</li>
  * </ul>
  */
 public final class TurretZero {
@@ -63,6 +66,8 @@ public final class TurretZero {
     public double mustTurnPower = 0.2;
     /** Power one way for this long with fewer than {@link #mustTurnCounts} is a dead encoder (s). VERIFY */
     public double mustTurnS = 0.25;
+    /** As {@link #mustTurnS} at the lower power an unchecked zero allows: an early +200 deg stop (s). VERIFY */
+    public double earlyStopS = 1.0;
     /** About 0.5 deg; the slowest healthy turret moves over ten times as far. */
     public double mustTurnCounts = 30.0;
 
@@ -72,9 +77,18 @@ public final class TurretZero {
     private double offsetCounts;
     private long lastRaw;
     private boolean haveLastRaw;
+    private boolean checked;
+    /** The highest count the turret was at since the last jump. */
+    private long highRaw;
     private double lastVelRadPerS;
     private double lastCommand;
+    /** Power moved no counts, and the zero was not set since. */
+    private boolean stuck;
+    /** {@link #offsetCounts} was good when the turret got stuck, and the count has not jumped since. */
+    private boolean oldGood;
+    /** And the count has still not moved. */
     private boolean encoderDead;
+    private long stuckRaw;
     private double pushS;
     private double pushSign;
     private long pushRaw;
@@ -84,9 +98,19 @@ public final class TurretZero {
         setAtStop(raw, Source.HAND_AT_STOP, Event.CONFIRMED);
     }
 
-    /** The re-home stalled on the -200 deg stop at {@code raw}. */
+    /**
+     * The re-home stalled on the -200 deg stop at {@code raw}. After {@link #stuck} the stall only confirms the old zero:
+     * an obstacle just short of the stop must not move it.
+     */
     public void setFromRehome(long raw) {
+        double old = offsetCounts;
+        boolean keep = stuck && oldGood;
+        boolean keepChecked = keep && checked;
         setAtStop(raw, Source.REHOMED, Event.REHOMED);
+        checked = keepChecked;
+        if (keep) {
+            offsetCounts = old;
+        }
     }
 
     private void setAtStop(long raw, Source from, Event e) {
@@ -94,10 +118,27 @@ public final class TurretZero {
         state = State.VALID;
         source = from;
         event = e;
+        stuck = false;
         encoderDead = false;
         pushS = 0.0;
+        checked = true;
+        highRaw = haveLastRaw ? Math.max(highRaw, raw) : raw;
         lastRaw = raw;
         haveLastRaw = true;
+    }
+
+    /** The tags agree with the zero. */
+    public void confirmByTags() {
+        checked = true;
+    }
+
+    public boolean checked() {
+        return checked;
+    }
+
+    /** Free travel is proven up to this angle (rad): all of it once {@link #checked}, else what the turret has reached. */
+    public double provenRad() {
+        return checked ? Double.POSITIVE_INFINITY : (highRaw - offsetCounts) / COUNTS_PER_RAD;
     }
 
     public void invalidate() {
@@ -126,6 +167,7 @@ public final class TurretZero {
         if (Math.abs(rawNow - c.lastRaw) <= handoffRawTolCounts) {
             offsetCounts = c.offsetCounts;
             state = State.VALID;
+            checked = true;
             source = Source.HANDOFF;
             event = Event.HANDOFF_ACCEPTED;
         }
@@ -137,7 +179,7 @@ public final class TurretZero {
         if (c == null) {
             return;
         }
-        c.valid = state == State.VALID && haveLastRaw;
+        c.valid = state == State.VALID && haveLastRaw && checked;
         c.offsetCounts = offsetCounts;
         c.lastRaw = lastRaw;
         c.writtenNs = nowNs;
@@ -154,11 +196,15 @@ public final class TurretZero {
         if (!rawValid) {
             return;
         }
+        highRaw = haveLastRaw ? Math.max(highRaw, raw) : raw;
         if (haveLastRaw) {
             double dt = dtS > 0.0 && !Double.isNaN(dtS) ? dtS : 0.0;
             double maxMove = maxRadPerS * dt * COUNTS_PER_RAD + jumpMarginCounts;
             long move = raw - lastRaw;
             if (Math.abs(move) > maxMove) {
+                stuckRaw = raw; // a jump is no motion
+                oldGood = false;
+                highRaw = raw;
                 boolean still = Math.abs(lastVelRadPerS) <= stillRadPerS && Math.abs(lastCommand) <= stillPower;
                 if (Math.abs(raw) <= zeroRawTolCounts && still) {
                     // a reset to about 0 while still: the last raw count maps to the same angle
@@ -177,6 +223,9 @@ public final class TurretZero {
             state = State.INVALID;
             event = Event.ZERO_LOST;
         }
+        if (encoderDead && Math.abs(raw - stuckRaw) >= mustTurnCounts) {
+            encoderDead = false;
+        }
         watchEncoder(raw, commandPower, dtS);
         lastRaw = raw;
         haveLastRaw = true;
@@ -185,7 +234,8 @@ public final class TurretZero {
     }
 
     private void watchEncoder(long raw, double power, double dtS) {
-        double sign = Math.abs(power) > mustTurnPower ? Math.signum(power) : 0.0;
+        boolean capped = state == State.VALID && !checked && power > 0.9 * mustTurnPower && power <= mustTurnPower + 1e-9;
+        double sign = capped || Math.abs(power) > mustTurnPower ? Math.signum(power) : 0.0;
         if (sign == 0.0 || sign != pushSign || Math.abs(raw - pushRaw) >= mustTurnCounts) {
             pushSign = sign;
             pushRaw = raw;
@@ -194,15 +244,28 @@ public final class TurretZero {
         }
         // a long loop may have sent the power only at its end
         pushS += dtS > 0.0 ? Math.min(dtS, 0.05) : 0.0;
-        if (pushS >= mustTurnS - 1e-9) {
+        if (pushS >= (capped ? earlyStopS : mustTurnS) - 1e-9) {
+            oldGood = stuck ? oldGood : state == State.VALID;
+            stuck = true;
             encoderDead = true;
+            stuckRaw = raw;
             invalidate();
         }
     }
 
-    /** Until the next confirm on the stop: the count means nothing. */
+    /** Power moved no counts, and they have not moved since. */
     public boolean encoderDead() {
         return encoderDead;
+    }
+
+    /** Power moved no counts, and the zero was not set since. */
+    public boolean stuck() {
+        return stuck;
+    }
+
+    /** While {@link #stuck}: the angle by the old zero (rad); NaN once the count jumped. */
+    public double oldAngleRad(long raw) {
+        return stuck && oldGood ? (raw - offsetCounts) / COUNTS_PER_RAD : Double.NaN;
     }
 
     public double angleRad(long raw) {

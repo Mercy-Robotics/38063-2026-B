@@ -49,6 +49,8 @@ public final class RobotState {
     public MatchInputs.Phase matchPhase = MatchInputs.Phase.INIT;
     /** 0 before START, then 1, 2, 3, ... */
     public long loopsSinceStart;
+    /** {@code TagUpdate.Out.turretResidRad}: NaN unless the tags just measured an unchecked turret zero. */
+    public double turretResidRad = Double.NaN;
     /** The drive is sticks-only for the rest of the OpMode (a drive step threw). */
     public boolean sticksOnly;
     /**

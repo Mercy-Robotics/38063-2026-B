@@ -1,6 +1,7 @@
 package org.firstinspires.ftc.teamcode.sim.auto;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import org.firstinspires.ftc.teamcode.RobotHooks;
@@ -50,6 +51,27 @@ public class AutoFiresSimTest {
         }
     }
 
+    /** The turret loses its zero at START, re-homes on the real stop, and the tags confirm it: every preload goes. */
+    @Test
+    public void afterAReHomeTheTagsConfirmEveryPreloadGoes() {
+        for (int seed = 1; seed <= MatchRunner.seeds(3, 20); seed++) {
+            MatchRunner r = run(0, seed, true, 0.0);
+            assertEquals("seed " + seed, PRELOADS, r.world.balls().launcher().launches);
+        }
+    }
+
+    /** As above with something in the turret's way: nothing is fired by that wrong zero, and the tags throw it out. */
+    @Test
+    public void afterAReHomeOnAnObstacleNothingIsFired() {
+        for (double shortDeg : new double[] {20.0, 60.0, 120.0}) {
+            for (int seed = 1; seed <= MatchRunner.seeds(1, 5); seed++) {
+                MatchRunner r = run(0, seed, true, shortDeg);
+                assertEquals(shortDeg + " deg", 0, r.world.balls().launcher().launches);
+                assertFalse(shortDeg + " deg, seed " + seed, r.robot.state().sup.turretZeroValid);
+            }
+        }
+    }
+
     /** Every preload is launched into the CELL that is up; nightly prints the worst and the middle run. */
     private static void fires(int choice) {
         int[] made = new int[MatchRunner.seeds(2, 20)];
@@ -67,6 +89,11 @@ public class AutoFiresSimTest {
 
     /** One AUTO to 15 s from the robot's own start: nothing tells it how the HIVEs stand. */
     private static BallLaunch run(int choice, long seed, boolean tags) {
+        return run(choice, seed, tags, Double.NaN).world.balls().launcher();
+    }
+
+    /** {@code shortDeg}: the turret loses its zero at START, with an obstacle this far before its stop; NaN for no loss. */
+    private static MatchRunner run(int choice, long seed, boolean tags, double shortDeg) {
         TruthWorld truth = new TruthWorld();
         RobotHooks hooks = AutoWiring.hooks(null, KineticPort.NONE, new RobotHooks(), truth);
         AutoRequestSource src = (AutoRequestSource) hooks.requests;
@@ -83,9 +110,13 @@ public class AutoFiresSimTest {
         assertTrue("choice " + choice + ", seed " + seed + ": heading sigma after the INIT zero, deg "
                 + Math.toDegrees(s.loc.headingSigmaRad()), s.loc.headingSigmaRad() < Math.toRadians(1.6));
         r.phase(MatchInputs.Phase.RUNNING);
+        if (!Double.isNaN(shortDeg)) {
+            r.world.turretObstacle(Math.toRadians(shortDeg));
+            r.world.turretZeroLoss(Math.toRadians(-70.0));
+        }
         while (src.matchTimeS() < 15.0 && r.loopCount() < 20000) {
             r.loop();
         }
-        return r.world.balls().launcher();
+        return r;
     }
 }
