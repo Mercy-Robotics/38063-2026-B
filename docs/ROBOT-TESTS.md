@@ -18,6 +18,23 @@ turret's error, more the farther the HIVE is. Drive by eye, and zero the turret 
 No match OpMode (`QB TeleOp`, `QB Manual TeleOp`, `QB Auto`) is started before step 11: on START the lift drives down,
 the turret may seek its stop, and the hood, escapement, and shovel move by themselves.
 
+## Steps to repeat after an update
+
+The team loads one version at a time. At each load, run `git log -1 --format=%h` in the folder it was built from, and write
+that version and the date on this sheet: the robot does not show it. Then repeat these steps if they were already done.
+
+This table starts at version 30730ead. If the robot ran an older version, or you do not know which, start again at step 1.
+
+| Change | Repeat |
+|---|---|
+| A ball count that is too high clears itself (11) | 15, 17, 19, 20, and 20a |
+| One ball at the gate, text only (12) | 20, if it was done with more than one ball loaded |
+| BLUE goes to the right side of its HIVE (13) | None |
+| The scoring spot assist follows the TIPs (15) | None |
+| Limelight pipeline and warning (17) | None. Look for a Limelight line in INIT |
+| Self-driving TELEOP looks for balls (16) | None |
+| Shovel orders and indexer reads after a hub dropout (19) | 11a and 13 |
+
 ## On blocks, no balls, low power
 
 | # | With | Do | Pass |
