@@ -62,6 +62,8 @@ public class RulePlannerSearchTest {
         plan();
         w.ourUpIsAudience = false; // the audience CELL came down
         w.tS += 1.0;
+        plan(); // the balls are still falling (G409)
+        w.tS += 1.0;
         Task t = plan();
         assertEquals(TaskKind.SCAN, t.kind);
         assertEquals(1.0, t.xM, 1e-9);

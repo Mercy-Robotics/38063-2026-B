@@ -5,6 +5,7 @@ import java.util.Arrays;
 import org.firstinspires.ftc.teamcode.auto.plan.Horizon;
 import org.firstinspires.ftc.teamcode.auto.plan.LegTimes;
 import org.firstinspires.ftc.teamcode.auto.plan.PlanResult;
+import org.firstinspires.ftc.teamcode.auto.plan.SpillFallZone;
 import org.firstinspires.ftc.teamcode.auto.plan.Task;
 import org.firstinspires.ftc.teamcode.auto.plan.TaskKind;
 import org.firstinspires.ftc.teamcode.auto.plan.TaskPlanner;
@@ -16,9 +17,11 @@ import org.firstinspires.ftc.teamcode.game.ParkSpots;
 import org.firstinspires.ftc.teamcode.game.RuleGuards;
 import org.firstinspires.ftc.teamcode.nav.avoid.StaticKeepOuts;
 import org.firstinspires.ftc.teamcode.teleop.Assists;
+import org.firstinspires.ftc.teamcode.shot.CellCount;
 import org.firstinspires.ftc.teamcode.teleop.ShotSpots;
 import org.firstinspires.ftc.teamcode.world.BallKind;
 import org.firstinspires.ftc.teamcode.world.FlowerState;
+import org.firstinspires.ftc.teamcode.world.HiveBelief;
 import org.firstinspires.ftc.teamcode.world.TrackKind;
 import org.firstinspires.ftc.teamcode.world.WorldView;
 
@@ -102,6 +105,12 @@ public final class RulePlanner implements TaskPlanner {
     /** Two balls closer than this give no useful direction (m). */
     static final double LANE_MIN_M = 0.15;
     private int laneBalls;
+    /** In this much time left, a CELL that is short of a TIP is finished first (s) [fit to the sim]. */
+    static final double FINISH_LEFT_S = 40.0;
+    /** A TIP is worth this many balls in the CELL (Table 10-2: 20 points against 2). */
+    static final double TIP_BALLS = 10.0;
+    /** {@link #missing} while the CELL is to be finished; else -1. */
+    private int missing = -1;
     /** The roller still takes a ball this far behind the target (m) [est]. */
     static final double LANE_PAST_M = 0.15;
     /** Failed targets are skipped this long (s). */
@@ -292,11 +301,13 @@ public final class RulePlanner implements TaskPlanner {
         boolean late = timeLeftS <= PARK_MIN_LEFT_S + SHOT_S;
         // After a failed task while holding, score first: a jammed or blocked pickup must not strand the balls.
         boolean recentFail = held >= CAPACITY - 1 && w.tS - failedAtS < SKIP_S;
-        boolean collect = held < COLLECT_UNTIL && !late && !recentFail && pickBall(w, held, t);
+        missing = timeLeftS < FINISH_LEFT_S && !w.midTip && !w.tipDue ? missing(w, held) : -1;
+        boolean enough = missing == 0 && held > 0; // those aboard tip it: shoot them now
+        boolean collect = held < COLLECT_UNTIL && !enough && !late && !recentFail && pickBall(w, held, t);
         if (collect) {
             double toSpot = t.durationS + bestSpot(w, t.xM, t.yM, t.headingRad, null);
             // The time the pickup adds on the way to the score spot; and the balls must still be shot before the park.
-            collect = (held == 0 || !(toSpot - bestSpot(w, w.xM, w.yM, w.headingRad, null) > MAX_DETOUR_S * (CAPACITY - held)))
+            collect = (held == 0 || finishing() || !(toSpot - bestSpot(w, w.xM, w.yM, w.headingRad, null) > MAX_DETOUR_S * (CAPACITY - held)))
                     && timeLeftS - toSpot - SHOT_S * (held + t.count) > PARK_MIN_LEFT_S;
         }
         boolean flower = held == 0 && !late && pickFlower(w, collect ? pickScore : 0.0, t);
@@ -478,6 +489,16 @@ public final class RulePlanner implements TaskPlanner {
             }
         }
         boolean spill = tipLook >= 0 && w.tS - tipS < SPILL_LOOK_S;
+        if (spill && falling(w)) {
+            // no search goes toward the spill until the balls are down (G409)
+            look = -1;
+            t.clear();
+            t.kind = TaskKind.SCAN;
+            t.xM = w.xM;
+            t.yM = w.yM;
+            t.headingRad = w.headingRad;
+            return;
+        }
         if (look < 0) {
             double best = -1.0;
             for (int i = 0; i < LOOK.length; i++) {
@@ -562,6 +583,28 @@ public final class RulePlanner implements TaskPlanner {
         approachH = StrictMath.atan2(ny, nx);
     }
 
+    /** One or two balls short of a TIP. */
+    private boolean finishing() {
+        return missing == 1 || missing == 2;
+    }
+
+    /**
+     * The POLLEN still missing, after those aboard, until the up CELL more likely tips than not by the fill belief;
+     * 0: enough is aboard.
+     */
+    int missing(WorldSnapshot w, int held) {
+        int aboard = CellCount.POLLEN_THIRDS * held + (CellCount.NECTAR_THIRDS - CellCount.POLLEN_THIRDS) * w.heldNectar;
+        for (int n = 0;; n++) {
+            double p = 0.0;
+            for (int b = 0; b < WorldView.FILL_BINS; b++) {
+                p += w.fillPmf[b] * HiveBelief.pTip(b + aboard + CellCount.POLLEN_THIRDS * n);
+            }
+            if (p >= 0.5 || n >= CAPACITY * 2) {
+                return n;
+            }
+        }
+    }
+
     /**
      * The balls per second of a short route that has {@code lane} balls and is at ball {@code first} after {@code time} s,
      * and goes on to the nearest next one until the robot is full, cut where it pays best.
@@ -591,7 +634,8 @@ public final class RulePlanner implements TaskPlanner {
                     next = j;
                 }
             }
-            best = Math.max(best, Math.min(n, room) / (time + CYCLE_S));
+            double tip = finishing() && Math.min(n, room) >= missing ? TIP_BALLS : 0.0;
+            best = Math.max(best, (Math.min(n, room) + tip) / (time + CYCLE_S));
             if (n >= room || next < 0) {
                 return best;
             }
@@ -614,7 +658,7 @@ public final class RulePlanner implements TaskPlanner {
             }
             double bx = w.ballX[i];
             double by = w.ballY[i];
-            if (skipped(bx, by, w.tS)) {
+            if (skipped(bx, by, w.tS) || falling(w) && inSpill(bx, by, w.tS)) {
                 continue;
             }
             double busy = 0.0;
@@ -657,7 +701,8 @@ public final class RulePlanner implements TaskPlanner {
                     t.headingRad = approachH;
                     t.durationS = time;
                     t.laneM = more;
-                    t.count = Math.max(1, sure);
+                    // fetch only what the TIP is short of
+                    t.count = finishing() ? Math.min(Math.max(1, sure), missing) : Math.max(1, sure);
                     laneBalls = Math.max(1, all);
                 }
             }
@@ -734,6 +779,18 @@ public final class RulePlanner implements TaskPlanner {
             }
         }
         return false;
+    }
+
+    /** A CELL is tipping or just did: its balls are still in the air (G409). */
+    private boolean falling(WorldSnapshot w) {
+        return w.tS - tipS < SpillFallZone.FALL_S;
+    }
+
+    /** On the floor under the CELL that has just spilled: the one that was up until the flip. */
+    private boolean inSpill(double x, double y, double tS) {
+        double cx = alliance == Alliance.BLUE ? FieldConfig.HIVE_BLUE_CENTER_X_M : FieldConfig.HIVE_RED_CENTER_X_M;
+        double cy = FieldFrames.HALF_M + (lastUpAudience ? FieldConfig.HIVE_AIM_OUT_M : -FieldConfig.HIVE_AIM_OUT_M);
+        return StrictMath.hypot(x - cx, y - cy) < SpillFallZone.RADIUS_M;
     }
 
     private double approachX;
