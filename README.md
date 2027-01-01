@@ -46,6 +46,7 @@ Run `sh tools/precheck` from the repo root before you push. See [docs/TESTING.md
 - [Architecture](docs/ARCHITECTURE.md): the loop, packages, data flow, and safety rules.
 - [Controls](docs/CONTROLS.md) (generated) and [hardware](docs/HARDWARE.md) (generated).
 - [Testing](docs/TESTING.md).
+- [First robot tests](docs/ROBOT-TESTS.md): the safe order, on blocks first.
 - [Field runbook](docs/FIELD-RUNBOOK.md): what still has to be measured on the robot and field.
 - [Tuning](docs/TUNING.md) and [Kinetic](docs/KINETIC.md).
 - [Config report](docs/config-report.md) (generated): every config value and where it came from.

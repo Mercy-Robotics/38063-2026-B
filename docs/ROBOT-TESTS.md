@@ -1,0 +1,57 @@
+# First tests on the real robot
+
+Do these in order; do not skip ahead. Each step makes the next one safe. An adult is present with a hand on STOP, and
+hands stay clear. Values marked placeholder or MEASURE in the code come from here. Save live values with Kinetic
+"Write to code", then rebuild and reinstall.
+
+Until the version with the STOP, indexer, turret, and shovel fixes is on the robot, keep the **indexer motor** and the
+**shovel servo** unplugged.
+
+No match OpMode (`QB TeleOp`, `QB Manual TeleOp`, `QB Auto`) is started before step 11: on START the lift drives down,
+the turret may seek its stop, and the hood, escapement, and shovel move by themselves.
+
+## On blocks, no balls, low power
+
+| # | With | Do | Pass |
+|---|---|---|---|
+| 1 | Kinetic Device Tester | Move each drive wheel, the intake, indexer, flywheel, gate, and both turret servos, one at a time at 0.2 power or less. Turret at mid-travel. Not the lift, hood, escapement, or shovel yet | Each name moves only its own part, the right way. Both turret servos turn the ring the same way. Nothing creeps at 0. Indexer reverse stays at 0.4 or less |
+| 2 | Device Tester, then each tuning OpMode | Press STOP with one wheel turning | Everything stops at once. In the QB tuning OpModes X, B, and BACK stop it too. A positional servo may keep holding after STOP: know where the power switch is |
+| 3 | Axon programmer, servos on the bench | Program the hood, escapement, and shovel servos | Servo mode, the same range on all three, stall current under 3.0 A on the SPM channel (clamp meter) |
+| 4 | Device Tester | Servo scale, no gear fitted: command 0.4, then 0.6. Then find both hood stops in 0.005 steps and record the volts | 0.2 turns about 71 deg (355 deg per unit). About 64 deg means 320: fix the degrees-per-unit constants before going on. No buzzing at a stop |
+| 5 | Device Tester | Command 0.5 before fitting the escapement gear, then find the open stop in 0.002 steps | `OPEN_STOP_SERVO_POS` and `SERVO_SIGN` saved; clamped does not stall |
+| 6 | Device Tester, lift down | Command 0.5 before fitting the shovel gear. Creep to STOW, then INSERT. Record position and volts at both | `STOW_SERVO_POS`, `FB_V_AT_STOW`, and `FB_V_AT_INSERT` saved (volts at least 0.05 apart). Commanding STOW reads the STOW volts. Until `STOW_SERVO_POS` differs from the placeholder 0.95, match code never powers this servo (if it really measures 0.95, enter 0.951) |
+| 7 | QB Gate Tuning | Tap LB (indexer backward) | Turns backward briefly, never above 0.4, no strain on bracket QB-IDX-03. If it turns forward, the motor direction is wrong: stop and fix it, because the limit would guard the wrong way |
+| 8 | Device Tester, turret unpowered | Turn the turret slowly by hand from stop to stop | Counts change one way by about 25,000. No cable snags |
+| 9 | QB Turret Tuning | Turret on the -200 deg stop, hold the right stick button 1 s, turn by hand to mid-travel, arm, one 30 deg step, then the sweep | Right way, within 2 deg, never touches a stop. Measure the full-power speed and set `Turret.FREE_DEG_PER_S` (the code assumes 507 deg/s, which makes the turret slower than it may need to be) |
+| 10 | Device Tester | Lift: full travel by hand, then taps at 0.15 or less from mid-travel | About 721 counts in 150 mm, rising going up. Moves the commanded way |
+| 11 | QB Manual TeleOp, first START | Zero the turret in INIT as in step 9. START, then lift up and down | INIT moves nothing. Lift runs 2 to 148 mm without touching a stop. No servo buzzes. Turret and USB cables stay free |
+| 12 | QB Manual TeleOp | Shovel held at STOW for 10 minutes with a current meter on its lead: note current and case temperature at 0, 2, 5, and 10 minutes | Within 0.05 A of the same servo idling with no load and under 0.25 A, no buzz or hunting, case under 45 C and less than 10 C warmer |
+| 13 | QB Manual TeleOp | End a match clock, or trigger the end cut, while the shovel swings | The bail stops where it is: no drop, no kick back. Film what it does once the OpMode ends and the servo loses power |
+| 14 | QB Manual TeleOp, INIT | Hold a ball at each sensor; compare each wall sensor with a tape | Right type and count; ranges within a few mm |
+| 15 | QB Gate Tuning | One turn, then a quarter turn | One full turn, no rubbing |
+| 16 | QB Manual TeleOp, safety glasses, shot line clear | Spin the flywheel to the preset | Right way, within 2% (POLLEN) and 3% (NECTAR). Hood within 1 deg on an angle gauge |
+
+## On blocks, with balls
+
+| # | Do | Pass |
+|---|---|---|
+| 17 | Feed ten of each ball by hand | Ten counts of the right type, no false jam, stops at 4 held, shovel reaches GATE |
+| 18 | Lift up, feed both balls, fast and then slowly | No ball slips out of the gap above the column |
+| 19 | Jam the indexer gently | It backs up at 0.4 and clears. If 0.4 does not clear a real jam, tell the team: do not raise the limit |
+| 20 | Gate: timed turns, 20 single feeds | No `GATE_FAULT`, no double feed |
+| 21 | Shoot into a net and film at 240 fps | Feed speed (lift down and up) and command-to-release time saved |
+
+## On the floor and field
+
+| # | Do | Pass |
+|---|---|---|
+| 22 | **Weigh the robot** | 23.0 kg or less. Enter the measured mass |
+| 23 | Drive in slow mode, then 2 m and a 90 deg turn | Every stick direction right, pods count the right way, ends inside the goal, no wheel lifts |
+| 24 | 20 hard starts and stops each way, lift down, then lift up | The shovel stays within 2 deg of STOW |
+| 25 | Measure the field ([FIELD-RUNBOOK.md](FIELD-RUNBOOK.md) section 3), the wall inside faces and FLOWER centers first | Values entered with their source |
+| 26 | Tags and webcam under event light | Pose matches a taped spot and does not jump |
+| 27 | Shovel at a real FLOWER, slowly, lift down | Clears everything, balls drain. Set `PULL_BENCH_PASSED` only after this |
+| 28 | Camera FLOWER check with a **real yellow pipe**, empty and full | Off until the code counts ball shapes, not yellow pixels, and both read right |
+| 29 | Still shots, then moving shots | Raise `CAL_STAGE` only as each stage passes |
+| 30 | Film the first HIVE tips | Tip time and spill reach taken from the video |
+| 31 | QB Auto on both alliances, then the forced park | No contact, ends parked before 0:00 |
