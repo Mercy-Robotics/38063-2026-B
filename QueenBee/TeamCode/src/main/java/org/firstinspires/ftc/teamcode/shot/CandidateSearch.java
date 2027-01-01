@@ -34,6 +34,8 @@ final class CandidateSearch {
     private double sinHoodLo;
     private double sinHoodHi;
     private double sinBetaMin;
+    /** Kept inside the descent limits, so hood noise never carries the chosen arc over one. */
+    private double descentRoom;
     private double measuredHoodSin;
 
     private final SurfaceSample cursor = new SurfaceSample();
@@ -46,6 +48,8 @@ final class CandidateSearch {
     private final double[] theta = new double[MAX_CAND];
     private final double[] vs = new double[MAX_CAND];
     private final double[] hoodSin = new double[MAX_CAND];
+    private final double[] vertPlus = new double[MAX_CAND];
+    private final double[] vertMinus = new double[MAX_CAND];
     private final double[] vg = new double[MAX_CAND];
     private final double[] tof = new double[MAX_CAND];
     private final double[] descent = new double[MAX_CAND];
@@ -78,6 +82,7 @@ final class CandidateSearch {
     /** The hood limits as launch elevations; {@code hoodRad} is the hood now, for the tie-break. */
     void beginPiece(ShotTarget target, PieceSolve s, double hoodRad) {
         this.target = target;
+        descentRoom = s.lob() ? 0.0 : p.sigmaHoodRad;
         double dAlpha = p.dalphaRad(s.piece);
         double hoodHi = s.lob() ? QbConfig.Hood.STOP_HIGH_RAD : QbConfig.Hood.SOFT_HIGH_RAD;
         sinHoodLo = StrictMath.sin(ReleaseGeometry.elevationRad(s.piece, QbConfig.Hood.SOFT_LOW_RAD) + dAlpha);
@@ -189,7 +194,8 @@ final class CandidateSearch {
             s.bits |= cursor.reason;
             return;
         }
-        if (cursor.descentRad < target.descentMinRad || cursor.descentRad > target.descentMaxRad) {
+        if (cursor.descentRad < target.descentMinRad + descentRoom
+                || cursor.descentRad > target.descentMaxRad - descentRoom) {
             s.bits |= NoShotReason.DESCENT;
             return;
         }
@@ -244,6 +250,8 @@ final class CandidateSearch {
         score[i] = value;
         vs[i] = rel;
         hoodSin[i] = sinA;
+        vertPlus[i] = margins.mVertPlus;
+        vertMinus[i] = margins.mVertMinus;
         vg[i] = speed;
         tof[i] = cursor.tofS;
         descent[i] = cursor.descentRad;
@@ -270,6 +278,8 @@ final class CandidateSearch {
         s.arrive = arrive[i];
         s.dzdv = dzdv[i];
         s.dzdth = dzdth[i];
+        s.mVertPlus = vertPlus[i];
+        s.mVertMinus = vertMinus[i];
         ShotMath.sinCos(s.thetaG, sc);
         s.usx = s.vg * sc[0] * s.cosPhi - s.vLx;
         s.usy = s.vg * sc[0] * s.sinPhi - s.vLy;
