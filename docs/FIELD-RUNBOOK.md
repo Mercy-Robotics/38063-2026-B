@@ -77,13 +77,14 @@ a real FLOWER go in. Rerun this after any change to the shovel, dock stop, or ho
 ## 3. Field measurements
 
 `data/field.json` holds official field sizes, each with its source. Keys flagged `measure` still use a default; the INIT health report lists
-them. Frame: origin at the red alliance and audience corner of the 144 in TILE grid, on the tile top; +x toward blue, +y away from the
-audience, +z up. Millimeters (angles in degrees). Measure each three times with a tape, calipers, plumb bob, and angle
+them. Frame F is a 144 in square centered on the field, not a thing on the field: origin at its red alliance and audience corner, on the tile
+top; +x toward blue, +y away from the audience, +z up. The walls stand `field.railInset` inside it, and positions of field pieces are
+measured from the wall faces, plus `field.railInset`. Millimeters (angles in degrees). Measure each three times with a tape, calipers, plumb bob, and angle
 gauge.
 
 | Keys | What to measure |
 |---|---|
-| `field.size`, `field.railInset`, `field.wallTop`, `field.tilePitch` | Wall inside faces both ways; each face in from the TILE grid's edge; wall height; tile spacing |
+| `field.railInset`, `field.wallTop`, `field.tilePitch` | Wall inside face to wall inside face both ways; `railInset` = (3657.6 - that distance) / 2; wall height; tile spacing. `field.size` stays 3657.6 |
 | `flower.axisFromWall`, `flower.redWallAxis`, `flower.audienceAxis` | FLOWER opening center from the walls |
 | `flower.ringRadius`, `flower.bracketAlongWall`, `flower.basePlateTop`, `flower.ringUnderside`, `flower.topRingDepth` | Ring reach from the axis; bracket length along the wall; ring heights; top ring inner wall depth |
 | `hive.redCenterX`, `hive.blueCenterX`, `hive.legSize` | HIVE centers from the red wall; leg width |

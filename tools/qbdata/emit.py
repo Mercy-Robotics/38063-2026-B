@@ -909,7 +909,7 @@ def write_clearance(cl, chash, inputs_line):
 def write_field(field, chash, inputs_line):
     out = [header("java", inputs_line, chash), "package %s;\n\n" % PKG]
     out.append("/**\n * Field dimensions in frame F for the RED alliance: meters and "
-               "radians. F's origin is the\n * red-alliance-wall and audience-wall corner of the TILE grid, "
+               "radians. F is a 144 in square\n * centered on the field, origin at its red-alliance and audience corner, "
                "on the tile top (the walls stand FIELD_RAIL_INSET_M inside);\n * +x toward the blue wall, +y away from the audience. Official sizes only "
                "(data/field.json); game/FieldFrames applies the alliance\n * flip. A value marked [MEASURE] is a "
                "planning default until the team measures its own field\n * (docs/FIELD-RUNBOOK.md); "

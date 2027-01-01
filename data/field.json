@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "note": "Official field sizes only (CONFIG-GEN.md 5.7): each value cites Competition Manual TU13, a Team Update, the official FIRST field documents (FAC, EFG), or the official FIRST field model. Keys flagged \"measure\" hold a default until the team measures its own full field (docs/FIELD-MEASURE.md): derived from manual numbers where the manual gives any (the note states the derivation), else a stated planning placeholder with no manual basis (field.wallTop, and the positions along the wall in flower.redWallAxis and flower.audienceAxis). No meshes, no polygons over 4 corners, no arrays over 8 numbers, at most 150 numbers (check C17). Frame F: the red-alliance-wall and audience-wall corner of the 144 in TILE grid (the walls' inside faces stand field.railInset in from its edges), +x toward blue, +y away from the audience, mm.",
+ "note": "Official field sizes only (CONFIG-GEN.md 5.7): each value cites Competition Manual TU13, a Team Update, the official FIRST field documents (FAC, EFG), or the official FIRST field model. Keys flagged \"measure\" hold a default until the team measures its own full field (docs/FIELD-MEASURE.md): derived from manual numbers where the manual gives any (the note states the derivation), else a stated planning placeholder with no manual basis (field.wallTop, and the positions along the wall in flower.redWallAxis and flower.audienceAxis). No meshes, no polygons over 4 corners, no arrays over 8 numbers, at most 150 numbers (check C17). Frame F: a 144 in square centered on the field, origin at its red-alliance and audience corner (the walls' inside faces stand field.railInset in from its sides), +x toward blue, +y away from the audience, mm.",
  "values": {
   "field.size": {
    "value": 3657.6,
@@ -10,7 +10,7 @@
    "flags": [
     "measure"
    ],
-   "note": "[MEASURE] Width of frame F, the 144 in TILE grid; the walls stand field.railInset inside it on each side. Default: the manual's nominal 144 in (9.1: drawing values are +/- 1 in)"
+   "note": "[MEASURE] Side of frame F, a square centered on the field; not a measurement of the field itself. Leave it at 144 in and set field.railInset from the walls"
   },
   "field.railInset": {
    "value": 33.8,
@@ -20,27 +20,27 @@
    "flags": [
     "measure"
    ],
-   "note": "[MEASURE] Each side of frame F to the wall's inside face: half of field.size less our field's wall-to-wall distance. Contact anchors, keep-outs, and wall sensors use this face"
+   "note": "[MEASURE] Measure wall inside face to wall inside face both ways; railInset = (3657.6 - that distance) / 2. Contact anchors, keep-outs, and wall sensors use these faces"
   },
   "field.wallTop": {
-   "value": 304.8,
+   "value": 295.76,
    "unit": "mm",
    "frame": "F",
-   "source": "No manual value (the manual sections the project records, Competition Manual TU13 9.1 to 9.9, give no perimeter wall height)",
+   "source": "Official FIRST field model (AndyMark am-5850 BIOBUZZ, sizes only): top of the top rail",
    "flags": [
     "measure"
    ],
-   "note": "[MEASURE] Tile top to the top of the perimeter wall. Default: 12 in, a round planning bound. The manual gives no number to derive a wall height from, so this default has no manual basis (as the tile-seam positions along the wall in flower.redWallAxis and flower.audienceAxis). Only the wall-sensor simulation reads it; the wall-sensor clean-range figures derived from it (ARCHITECTURE.md, LOCALIZATION.md, TEST-PLAN.md) are unverified until FL-04"
+   "note": "[MEASURE] Tile top to the top of the perimeter wall. Only the wall-sensor simulation reads it; the wall-sensor clean-range figures derived from it (ARCHITECTURE.md, LOCALIZATION.md, TEST-PLAN.md) are unverified until FL-04"
   },
   "field.tilePitch": {
-   "value": 609.6,
+   "value": 596.9,
    "unit": "mm",
    "frame": "F",
-   "source": "Competition Manual TU13 9.2 (TILES approximately 24 x 24 in, 6 x 6)",
+   "source": "Official FIRST field model (AndyMark am-5850 BIOBUZZ, sizes only): TILE seams",
    "flags": [
     "measure"
    ],
-   "note": "[MEASURE] Seam to seam across several TILES, divided by the count. Default: the manual's nominal 24 in"
+   "note": "[MEASURE] Seam to seam across several TILES, divided by the count. The outer TILES run to the walls"
   },
   "flower.axisFromWall": {
    "value": 66.8,
@@ -89,14 +89,14 @@
    "note": "[MEASURE] Length along the wall of the FLOWER's wall bracket, which the wall sensors skip. Default 8 in: the 4 in opening plus 2 in on each side (twice the 1 in drawing tolerance). Chosen long on purpose: a longer skip only drops some wall readings, a shorter one lets bracket hits through as wall readings"
   },
   "flower.basePlateTop": {
-   "value": 10.16,
+   "value": 8.99,
    "unit": "mm",
    "frame": "F",
-   "source": "Competition Manual TU13 9.7 (lower ring approximately 0.4 in tall)",
+   "source": "Official FIRST field model (AndyMark am-5850 BIOBUZZ, sizes only): FLOWER base plate",
    "flags": [
     "measure"
    ],
-   "note": "[MEASURE on a real FLOWER] Tile top to the top of the lower ring (base plate). Default: the manual's 0.4 in"
+   "note": "[MEASURE on a real FLOWER] Tile top to the top of the lower ring (base plate)"
   },
   "flower.ringUnderside": {
    "value": 90.17,
@@ -106,7 +106,7 @@
    "flags": [
     "measure"
    ],
-   "note": "[MEASURE on a real FLOWER] Tile top to the underside of the middle ring. Default 3.55 in from the tile: the lower of the two readings of 9.7 (the other starts the opening at the 0.4 in lower ring top, 3.95 in), so the shovel plans with the smaller headroom"
+   "note": "[MEASURE on a real FLOWER] Tile top to the underside of the middle ring. Default 3.55 in from the tile: the lower of the two readings of 9.7 (the other starts the opening at the 0.4 in lower ring top, 3.95 in), so the shovel plans with the smaller headroom. The official field model has 99.2 mm; 90.17 stays as the safe side until measured"
   },
   "flower.ringRadius": {
    "value": 61.0,
@@ -125,10 +125,10 @@
    "source": "Competition Manual TU13 9.7 (top opening approximately 4 in diameter)"
   },
   "flower.topRingTop": {
-   "value": 546.1,
+   "value": 543.66,
    "unit": "mm",
    "frame": "F",
-   "source": "Competition Manual TU13 9.7 (top opening approximately 21.5 in above the TILES; FAC 1.7: 21.5 +/- 0.25 in)"
+   "source": "Official FIRST field model (AndyMark am-5850 BIOBUZZ, sizes only): FLOWER top ring (Competition Manual TU13 9.7: approximately 21.5 in; FAC 1.7: 21.5 +/- 0.25 in)"
   },
   "flower.topRingDepth": {
    "value": 0.0,
@@ -201,20 +201,20 @@
    "source": "Team Update TU01 correction to Competition Manual TU13 Figure 9-10 (lowest point of the HIVE 30.6 in)"
   },
   "hive.aimOut": {
-   "value": 397.0,
+   "value": 403.3,
    "unit": "mm",
    "frame": "F",
-   "source": "Official FIRST field model (AndyMark am-5850 BIOBUZZ, sizes only): up CELL opening",
+   "source": "Official FIRST field model (AndyMark am-5850 BIOBUZZ, sizes only): 170 mm up the up CELL's opening plane above its lip",
    "flags": [
     "measure"
    ],
    "note": "[MEASURE] Pivot plane to the up CELL's aim point, along y"
   },
   "hive.aimZ": {
-   "value": 1507.0,
+   "value": 1504.7,
    "unit": "mm",
    "frame": "F",
-   "source": "Official FIRST field model (AndyMark am-5850 BIOBUZZ, sizes only): up CELL opening",
+   "source": "Official FIRST field model (AndyMark am-5850 BIOBUZZ, sizes only): 170 mm up the up CELL's opening plane above its lip",
    "flags": [
     "measure"
    ],
