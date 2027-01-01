@@ -41,6 +41,10 @@ public final class Indexer {
     private double s2ChangeS = Double.NaN;
     private boolean s2Rising;
     private boolean s2Falling;
+    /** An S2 edge this soon after a reverse is the lane pulling the ball back (s). */
+    private static final double REVERSE_TAIL_S = 0.1;
+    private boolean reversing;
+    private double reversedS = Double.NEGATIVE_INFINITY;
     private boolean s1Present;
     private boolean s1PassStart;
     private boolean s1PassEnd;
@@ -76,6 +80,9 @@ public final class Indexer {
         freshSampleThisLoop = false;
         // the level must hold for its debounce time
         boolean raw = in.s2Blocked;
+        if (reversing) {
+            reversedS = tS;
+        }
         if (raw != s2Raw || Double.isNaN(s2ChangeS)) {
             s2Raw = raw;
             s2ChangeS = tS;
@@ -83,7 +90,7 @@ public final class Indexer {
         if (s2Raw != s2 && tS - s2ChangeS >= (s2Raw ? s2RiseS : s2FallS) - 1e-9) {
             s2 = s2Raw;
             s2Rising = s2;
-            s2Falling = !s2;
+            s2Falling = !s2 && tS - reversedS > REVERSE_TAIL_S;
         }
         double d = in.s1DistMm;
         boolean present = in.s1Fresh && !Double.isNaN(d) && !Double.isInfinite(d) && d < s1PresentMm;
@@ -138,6 +145,7 @@ public final class Indexer {
                       IndexerOutputs out) {
         ctl.power(Double.isNaN(rollerPower) ? 0.0 : rollerPower);
         out.rollerPower = out.limited(ctl.update(in.rollerCounts, in.rollerCountsPerS, batteryV, dtS));
+        reversing = out.rollerPower < 0.0;
         out.gatePower = Double.isNaN(gatePower) ? 0.0 : Math.max(-1.0, Math.min(1.0, gatePower));
         out.s1Enabled = true;
     }
@@ -170,6 +178,7 @@ public final class Indexer {
         return s2Rising;
     }
 
+    /** A ball left the column forward: not one the lane pulled back off S2. */
     public boolean s2Falling() {
         return s2Falling;
     }
