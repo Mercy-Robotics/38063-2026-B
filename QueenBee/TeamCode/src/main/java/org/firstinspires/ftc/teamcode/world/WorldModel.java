@@ -31,8 +31,6 @@ import org.firstinspires.ftc.teamcode.superstructure.SuperState;
 public final class WorldModel implements WorldStep {
     /** Chance one of our fired balls lands in the up CELL. */
     private static final double VOLLEY_HIT_P = 0.9;
-    /** Time from a TIP until its spill prior appears. */
-    private static final double SPILL_READY_S = 2.5;
     /** Frames captured above this turn rate are not used. */
     private static final double MAX_TURN_RAD_S = StrictMath.toRadians(120.0);
     /** Webcam frame-rate caps. */
@@ -61,6 +59,7 @@ public final class WorldModel implements WorldStep {
     private final HiveBelief hive = new HiveBelief();
     private final FlowerBelief flowers = new FlowerBelief();
     private final FlowerCheck flowerCheck;
+    private final FlowerAlign flowerAlign;
     private final Priors priors;
     private final PartnerPreset fixedPreset;
     private final int sPreset;
@@ -112,6 +111,7 @@ public final class WorldModel implements WorldStep {
         signs = new SignTracker(this.camera);
         grid = new OccupancyGrid(out.grid);
         flowerCheck = new FlowerCheck(this.camera, flowers);
+        flowerAlign = new FlowerAlign(this.camera);
         priors = new Priors(balls);
         sPreset = ownView.slotOf("World.PARTNER_PRESET", 0);
         beams = new WallEvidence(ownView);
@@ -122,6 +122,13 @@ public final class WorldModel implements WorldStep {
     @Override
     public void attachHives(HiveModel h) {
         hives = h;
+    }
+
+    @Override
+    public void writeCarry(FlowerBelief.Carry c, long nowNs) {
+        c.valid = started;
+        c.writtenNs = nowNs;
+        flowers.writeCarry(c);
     }
 
     private PartnerPreset presetNow(TuningView v) {
@@ -147,6 +154,9 @@ public final class WorldModel implements WorldStep {
         if (!initialized || (phase == MatchInputs.Phase.INIT
                 && (nowRed != red || p != preset || lastPhase != MatchInputs.Phase.INIT))) {
             resetMatch(nowRed, p, ctx.tS);
+        }
+        if (!auto && phase == MatchInputs.Phase.INIT) {
+            flowers.acceptCarry(match.flowersPulled, match.flowersLeft);
         }
         if (phase == MatchInputs.Phase.RUNNING && !started) {
             started = true;
@@ -223,7 +233,6 @@ public final class WorldModel implements WorldStep {
         for (; lastTipsOur < tOur; lastTipsOur++) {
             boolean upWasAud = hive.ourUpIsAudience();
             hive.onTip(true, upWasAud, matchS, auto);
-            priors.onTip(red, upWasAud, hive.spillPollen(), hive.spillNectar(), matchS + SPILL_READY_S);
             if (!auto && started) {
                 teleopTips++;
             }
@@ -231,7 +240,6 @@ public final class WorldModel implements WorldStep {
         long tTheir = hives.tips(theirs);
         if (tTheir > lastTipsTheir) {
             hive.onTip(false, lastAudTheir, matchS, auto);
-            priors.onTip(!red, lastAudTheir, hive.spillPollen(), hive.spillNectar(), matchS + SPILL_READY_S);
             lastAudTheir = !lastAudTheir;
             lastTipsTheir = tTheir;
         }
@@ -259,6 +267,7 @@ public final class WorldModel implements WorldStep {
         hive.reset(red); // red's up CELL starts on the audience side, blue's on the rear
         hive.setPartner(p);
         flowers.reset(red, p);
+        flowerAlign.clear();
         priors.seedStart(red, p);
         lastHeld = -1;
         lastLaunch = -1;
@@ -310,7 +319,9 @@ public final class WorldModel implements WorldStep {
                 }
             }
         }
-        flowerCheck.read(w, rx, ry, cosH, sinH, pose[3], stampS);
+        if (!flowerAlign.read(w, rx, ry, cosH, sinH, pose[3])) {
+            flowerCheck.read(w, rx, ry, cosH, sinH, pose[3], stampS);
+        }
     }
 
     @Override
@@ -324,7 +335,11 @@ public final class WorldModel implements WorldStep {
         outCam.flowerBoxW = 0.0;
         outCam.flowerBoxH = 0.0;
         if (outCam.enabled && state.poseValid) {
-            flowerCheck.request(state, outCam);
+            if (flowerAlign.request(state, outCam)) {
+                outCam.fpsCap = FPS_COLLECT;
+            } else {
+                flowerCheck.request(state, outCam);
+            }
         }
     }
 
@@ -362,6 +377,7 @@ public final class WorldModel implements WorldStep {
     private void publish(LoopContext ctx) {
         balls.publish(out);
         flowers.publish(out);
+        flowerAlign.publish(out);
         hive.copyPmf(out.fillPmf);
         out.midTip = hive.midTip();
         out.allianceTips = hive.allianceTips();

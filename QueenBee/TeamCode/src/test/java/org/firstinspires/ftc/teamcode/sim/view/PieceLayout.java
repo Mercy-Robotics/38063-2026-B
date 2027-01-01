@@ -86,7 +86,8 @@ public final class PieceLayout {
     }
 
     private static boolean inPlay(Ball.Where w) {
-        return w == Ball.Where.FLOOR || w == Ball.Where.PATH || w == Ball.Where.BED || w == Ball.Where.FLIGHT;
+        return w == Ball.Where.FLOOR || w == Ball.Where.PATH || w == Ball.Where.BED || w == Ball.Where.FLIGHT || w == Ball.Where.HIVE
+                || w == Ball.Where.FLOWER;
     }
 
     /** Lays out every ball at {@code tNs}; {@code tracks} null draws flight balls at their landing point. */
@@ -118,7 +119,17 @@ public final class PieceLayout {
                     roll.roll(i, b.x, b.y, r);
                     add(k, b.x, b.y, r, i, slotId[i], FLOOR);
                     break;
+                case FLOWER:
+                    add(k, b.x, b.y, b.z, i, slotId[i], FLOWER);
+                    break;
+                case HIVE:
+                    add(k, b.x, b.y, b.z, i, slotId[i], CELL);
+                    break;
                 case FLIGHT:
+                    if (w.air() != null) {
+                        add(k, b.x, b.y, b.z, i, slotId[i], FLIGHT);
+                        break;
+                    }
                     if (tracks != null && tracks.covers(i, tNs)) {
                         tracks.at(i, tNs, tmp);
                     } else {
@@ -135,13 +146,17 @@ public final class PieceLayout {
                     add(k, tmp[0], tmp[1], tmp[2], i, slotId[i], PATH);
                     break;
                 default: // BED
+                    if (w.air() != null) {
+                        add(k, b.x, b.y, b.z, i, slotId[i], BED);
+                        break;
+                    }
                     bedPoint(0, r, chassis, tmp);
                     roll.carry(i, tmp[0], tmp[1]);
                     add(k, tmp[0], tmp[1], tmp[2], i, slotId[i], BED);
                     break;
             }
         }
-        for (int hive = 0; hive < 2; hive++) {
+        for (int hive = 0; hive < 2 && w.air() == null; hive++) {
             double s = hives.tipStateAt(hive, tNs);
             for (int side = 0; side < 2; side++) {
                 hives.cellContents(hive, side == 0, tNs, contents);
@@ -157,21 +172,25 @@ public final class PieceLayout {
             }
         }
         FlowerDrain drain = w.drain();
-        for (int f = 0; f < FlowerDrain.FLOWERS; f++) {
-            int count = Math.max(0, drain.pollen[f]);
-            fit(flowerIds[f], flowerIdCount, f, count);
-            double r = radius(POLLEN);
+        for (int f = 0; f < FlowerDrain.FLOWERS && w.air() == null; f++) {
+            boolean onBed = drain.bedFlower == f;
+            int count = Math.max(0, drain.pollen[f]) + (onBed ? Math.max(0, drain.bedBalls) : 0);
+            if (stacks[f] == null) {
+                stacks[f] = new FlowerStack(drain.axisX[f], drain.axisY[f], f, count);
+                fit(flowerIds[f], flowerIdCount, f, count);
+            }
+            while (stacks[f].n > count) {
+                stacks[f].takeBottom();
+                System.arraycopy(flowerIds[f], 1, flowerIds[f], 0, LIST_MAX - 1);
+                flowerIdCount[f]--;
+            }
+            stacks[f].advance(Math.min(0.1, Math.max(0.0, (tNs - stackNs) * 1e-9)), onBed ? BED_TOP_M : 0.0);
             for (int j = 0; j < count; j++) {
-                add(POLLEN, drain.axisX[f], drain.axisY[f], FieldConfig.FLOWER_BASE_PLATE_TOP_M + r + 2.0 * r * j, -1,
+                add(POLLEN, drain.axisX[f] + stacks[f].x[j], drain.axisY[f] + stacks[f].y[j], stacks[f].z[j], -1,
                         flowerIds[f][Math.min(j, LIST_MAX - 1)], FLOWER);
             }
         }
-        int bed = Math.max(0, drain.bedBalls);
-        fit(bedIds, bedIdCount, 0, bed);
-        for (int j = 0; j < bed; j++) {
-            bedPoint(j, radius(POLLEN), chassis, tmp);
-            add(POLLEN, tmp[0], tmp[1], tmp[2], -1, bedIds[Math.min(j, LIST_MAX - 1)], BED);
-        }
+        stackNs = tNs;
     }
 
     /** Appends {@code id} to a list (counts in {@code counts[k]}), dropping the oldest when full. */
@@ -269,17 +288,25 @@ public final class PieceLayout {
      * The {@code j}-th rest spot in a CELL: rows along x, layers one NECTAR apart, turned with the HIVE; blue is
      * the half-turn image.
      */
+    static final double CELL_FIRST_M = 0.2194;
+    static final double CELL_OUT_M = 0.2415;
+    static final double CELL_Z_M = 1.2675;
+
     void cellPoint(int hive, boolean audience, int j, double r, double s, double[] out) {
         double[] pivot = tmpPivot;
         HiveView.pivotP(hive, pivot);
         double d = FieldConfig.PIECE_NECTAR_DIAMETER_M;
         int row = j / CELL_ROW;
         int col = j % CELL_ROW;
-        double x = pivot[0] + (hive == Hives.BLUE ? -1.0 : 1.0) * (col - 0.5 * (CELL_ROW - 1)) * d;
-        double y = pivot[1] + (audience ? -1.0 : 1.0) * FieldConfig.HIVE_TAG_ROW_UP_OUT_M;
-        double z = FieldConfig.HIVE_TAG_ROW_UP_Z_M + r + row * d;
+        double x = pivot[0] + (hive == Hives.BLUE ? -1.0 : 1.0) * (col * d - CELL_FIRST_M);
+        double y = pivot[1] + (audience ? -1.0 : 1.0) * CELL_OUT_M;
+        double z = CELL_Z_M - 0.5 * FieldConfig.PIECE_NECTAR_DIAMETER_M + r + row * d;
         hiveView.ride(hive, audience ? 1.0 : -1.0, s, x, y, z, out, 0);
     }
 
     private final double[] tmpPivot = new double[3];
+    private final FlowerStack[] stacks = new FlowerStack[FlowerDrain.FLOWERS];
+    private long stackNs;
+    /** The shovel bed's top under a docked stack (m) [est]. */
+    private static final double BED_TOP_M = 0.005;
 }

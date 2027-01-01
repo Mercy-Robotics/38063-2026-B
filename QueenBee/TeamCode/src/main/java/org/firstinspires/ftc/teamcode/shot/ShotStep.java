@@ -38,6 +38,7 @@ public final class ShotStep {
     private final ShotTrim trim;
     private final MovingShotSolver solver;
     private final FireGate gate;
+    private final CellCount cells = new CellCount();
     private final ShotRules rules;
     private final WheelSpeedObserver observer;
     private final ShotSurfaceRebuild rebuild;
@@ -118,6 +119,10 @@ public final class ShotStep {
 
     public MovingShotSolver solver() {
         return solver;
+    }
+
+    public CellCount cells() {
+        return cells;
     }
 
     public FireGate gate() {
@@ -241,15 +246,49 @@ public final class ShotStep {
 
         FireMode mode = m.opModeKind == MatchInputs.Kind.AUTO ? FireMode.AUTO
                 : src.wired ? src.fireMode : FireMode.AUTO_SCORE;
+        boolean next = false;
         if (src.wired) {
             // FireMachine runs after this step, so these events are from last loop
-            solver.setFeedWindow(src.feedWindowOpen);
             if (src.ballFired) {
                 gate.noteFired(src.firedTimeS, in.target, src.firedPiece);
             }
+            next = countCells(m, hives, alliance, mode, out.tofS, ctx.nowNs);
+            solver.setFeedWindow(src.feedWindowOpen || gate.stillVolley(in));
         }
         solveAndGate(alliance, mode, 0.0, out, fire);
+        out.nextCell = next;
         updateAlerts(out);
+    }
+
+    /** Counts our balls into the up CELL. While a TIP is due or under way, the aim goes to the CELL that comes up next: true then. */
+    private boolean countCells(MatchInputs m, HiveModel hives, Alliance alliance, FireMode mode, double lastTofS,
+                               long nowNs) {
+        if (m.phase == MatchInputs.Phase.INIT) {
+            cells.reset(m.opModeKind == MatchInputs.Kind.TELEOP ? m.cellThirds : CellCount.STAGED_THIRDS);
+        }
+        int hive = alliance == Alliance.BLUE ? TagMap.HIVE_BLUE : TagMap.HIVE_RED;
+        if (src.ballFired) {
+            cells.fired(src.firedPiece, src.firedTimeS, lastTofS);
+            if (cells.mayTip()) {
+                hives.expectTip(hive, nowNs + (long) ((src.firedTimeS - in.tNowS + lastTofS) * 1e9));
+            }
+        }
+        if (hives.confidence(hive) > HiveModel.UNKNOWN) { // before that the side is only a start value, not a TIP
+            cells.update(in.tNowS, hives.audUp(hive), in.hiveMidTip);
+        }
+        in.tipDue = cells.hold(in.tNowS, m.opModeKind == MatchInputs.Kind.TELEOP, in.timeLeftS);
+        if (src.feedWindowOpen || mode.isPreset() || in.target.kind != ShotTarget.KIND_HIVE_CELL) {
+            return false; // the last ball is still leaving, or the driver may fire a preset at the up CELL
+        }
+        if (cells.aimAtOther(in.tNowS, in.tipDue)) {
+            in.target.toOtherCell();
+            in.target.valid = true;
+            return true;
+        } else if (in.hiveMidTip && cells.flipped()) {
+            in.target.valid = true; // the new up CELL still settles: aim now, fire when it rests
+            return true;
+        }
+        return false;
     }
 
     private void updateAlerts(ShotSolution out) {

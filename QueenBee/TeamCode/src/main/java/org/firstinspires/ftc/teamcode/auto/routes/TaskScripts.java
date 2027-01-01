@@ -28,9 +28,11 @@ public final class TaskScripts {
     public static final String FLOWER_SHOOT_PARK = "flower_shoot_park";
     public static final String SHOOT_LEAVE_PARK = "shoot_leave_park";
     public static final String LEAVE_PARK = "leave_park";
+    public static final String TWO_TIPS_REAR = "two_tips_rear";
+    public static final String THREE_TIP_RECORD = "three_tip_record";
 
     /** Robot center to a wall its face touches (in). */
-    private static final double ON_WALL_IN = FieldPoints.ROBOT_LENGTH_MM / 2.0 / 25.4 + 0.05;
+    private static final double ON_WALL_IN = FieldPoints.WALL_IN + 0.05;
     private static final Pose2 AUDIENCE_START = Pose2.ofDegrees(35.0, ON_WALL_IN, -90.0);
     private static final Pose2 AUDIENCE_SHOT = Pose2.ofDegrees(44.0, 22.0, 90.0);
     /** Partly in the LOADING ZONE, 1.5 in off the red wall. */
@@ -98,6 +100,19 @@ public final class TaskScripts {
                 .shootAt(AUDIENCE_SHOT).wallPark());
         out.add(new Script(SHOOT_LEAVE_PARK, "Shoot, LEAVE, PARK", AUDIENCE_START).shootHere().wallPark());
         out.add(new Script(LEAVE_PARK, "LEAVE and PARK only", AUDIENCE_START).wallPark());
+        // all beside the rear CELL spot; the pull goes first, as the shovel refuses one after a floor pickup
+        out.add(new Script(TWO_TIPS_REAR, "Two TIPs: rear FLOWER, LOADING ZONE balls twice, PARK", FieldPoints.GL_START)
+                .shootAll(PlanField.SPOT_GL).pull(REAR_FLOWER)
+                .shootAll(PlanField.SPOT_FR_DOCK).loadingRow()
+                .shootAll(PlanField.SPOT_FR_DOCK).loadingRow()
+                .shootAll(PlanField.SPOT_FR_DOCK).park(1));
+        // the world record's order: the rear pull fires from its dock; the partner parks high, so low is ours
+        out.add(new Script(THREE_TIP_RECORD, "Three TIPs, record order: GARDEN, rear FLOWER, wall FLOWER, partner row, PARK",
+                FieldPoints.GL_START)
+                .shootAll(PlanField.SPOT_GL).garden()
+                .shootAll(PlanField.SPOT_FR_PRE).pull(REAR_FLOWER).pull(WALL_FLOWER)
+                .shootAll(PlanField.SPOT_A2).partnerRow()
+                .shootAll(PlanField.SPOT_A2).park(ParkSpots.LOW));
         return out;
     }
 
@@ -145,6 +160,11 @@ public final class TaskScripts {
 
         Script partnerRow() {
             add(TaskKind.COLLECT_LANE, Lanes.PARTNER_DROP, Double.NaN, Double.NaN, Double.NaN);
+            return this;
+        }
+
+        Script loadingRow() {
+            add(TaskKind.COLLECT_LANE, Lanes.LOADING_ROW, Double.NaN, Double.NaN, Double.NaN);
             return this;
         }
 

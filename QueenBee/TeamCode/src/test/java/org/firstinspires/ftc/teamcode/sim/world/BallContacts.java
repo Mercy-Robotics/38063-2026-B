@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.sim.world;
 
+import org.firstinspires.ftc.teamcode.sim.SimTruth;
 import org.firstinspires.ftc.teamcode.sim.ball.Ball;
 import org.firstinspires.ftc.teamcode.sim.ball.BallWorld;
 
@@ -172,8 +173,10 @@ final class BallContacts {
             double cy = hiveBox[4 * i + 1];
             double hx = hiveBox[4 * i + 2];
             double hy = hiveBox[4 * i + 3];
-            double fx = b.x - cx;
-            double fy = b.y - cy;
+            double c = SimTruth.frameCos;
+            double s = SimTruth.frameSin;
+            double fx = c * (b.x - cx) + s * (b.y - cy);
+            double fy = -s * (b.x - cx) + c * (b.y - cy);
             if (Math.abs(fx) >= hx + r || Math.abs(fy) >= hy + r) {
                 continue;
             }
@@ -191,22 +194,24 @@ final class BallContacts {
                 }
                 nx = ex / e;
                 ny = ey / e;
-                b.x = cx + qx + nx * r;
-                b.y = cy + qy + ny * r;
+                fx = qx + nx * r;
+                fy = qy + ny * r;
             } else {
                 double px = hx - Math.abs(fx);
                 double py = hy - Math.abs(fy);
                 if (px < py) {
                     nx = fx < 0.0 ? -1.0 : 1.0;
                     ny = 0.0;
-                    b.x = cx + nx * (hx + r);
+                    fx = nx * (hx + r);
                 } else {
                     nx = 0.0;
                     ny = fy < 0.0 ? -1.0 : 1.0;
-                    b.y = cy + ny * (hy + r);
+                    fy = ny * (hy + r);
                 }
             }
-            BallWorld.bounce(b, nx, ny, 0.0, 0.0, STATIC_COR);
+            b.x = cx + c * fx - s * fy;
+            b.y = cy + s * fx + c * fy;
+            BallWorld.bounce(b, c * nx - s * ny, s * nx + c * ny, 0.0, 0.0, STATIC_COR);
         }
         for (int i = 0; i < 4; i++) {
             double dx = b.x - pipes[3 * i];

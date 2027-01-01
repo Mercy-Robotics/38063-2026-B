@@ -315,4 +315,18 @@ public class WorldSimTest {
         // A full one reads as "at least the slots in view" and stays FULL.
         assertEquals(FlowerState.FULL, v.flowerState(WorldView.FLOWER_OUR_WALL));
     }
+
+    @Test
+    public void yellowPipesAddAtMostOneFalsePollenToAnEmptyFlower() {
+        GeometricWebcam.Options o = new GeometricWebcam.Options();
+        o.yellowPipes = true;
+        WorldBench b = new WorldBench(Alliance.RED, 51, 25.0, o, PartnerPreset.P1_LEAVE_PARK);
+        b.sim.balls().drain().pollen[1] = 0;
+        b.start(MatchInputs.Kind.TELEOP);
+        b.place(FieldConfig.FLOWER_REAR_AXIS_X_M, FieldConfig.FLOWER_REAR_AXIS_Y_M - 0.9, Math.PI / 2.0);
+        b.run(1.0);
+        double n = b.model.view().flowerPollenMean(WorldView.FLOWER_OUR_REAR);
+        System.out.printf(Locale.ROOT, "WORLD empty FLOWER with yellow pipes reads %.2f POLLEN%n", n);
+        assertTrue("reads " + n, n <= 1.5);
+    }
 }

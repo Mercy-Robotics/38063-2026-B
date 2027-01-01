@@ -123,6 +123,15 @@ public final class StaticKeepOuts {
         return true;
     }
 
+    /** From (x, y) to the nearest FLOWER's axis (m). */
+    public static double nearestFlowerM(double x, double y) {
+        double d = Double.POSITIVE_INFINITY;
+        for (int f = 0; f < FLOWER_X.length; f++) {
+            d = Math.min(d, StrictMath.hypot(x - FLOWER_X[f], y - FLOWER_Y[f]));
+        }
+        return d;
+    }
+
     /** FLOWER {@code f}'s axis: 0 red wall, 1 rear, 2 blue wall, 3 audience. */
     public static double flowerX(int f) {
         return FLOWER_X[f];

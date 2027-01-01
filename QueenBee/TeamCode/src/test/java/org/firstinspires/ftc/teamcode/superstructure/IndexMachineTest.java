@@ -90,6 +90,14 @@ public class IndexMachineTest {
     }
 
     @Test
+    public void aLongPassNeverCountsPastTheFreeSpace() {
+        known(2);
+        in.collect = true;
+        pass(BallType.POLLEN, 4.0 * m.pass.passLenPollenTicks);
+        assertEquals(in.countCap, s.heldCount);
+    }
+
+    @Test
     public void aSecondSampleAtP1TypesAnUnknownBall() {
         known(0);
         in.collect = true;

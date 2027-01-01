@@ -82,13 +82,13 @@ public class RefereeTest {
     public void g417FlagsTheFootprintOnAHiveLeg() {
         RobotTruth.Simple r = new RobotTruth.Simple();
         double mid = FieldConfig.FIELD_SIZE_M / 2.0;
-        r.x = FieldConfig.HIVE_RED_CENTER_X_M + FieldConfig.HIVE_FRAME_WIDTH_M / 2.0;
+        r.x = mid + FieldConfig.HIVE_FRAME_WIDTH_M / 2.0;
         r.y = mid + FieldConfig.HIVE_FRAME_DEPTH_M / 2.0;
         assertTrue(Referee.onHiveLeg(r));
         r.x = 0.5;
         r.y = 0.5;
         assertFalse(Referee.onHiveLeg(r));
-        r.x = FieldConfig.HIVE_RED_CENTER_X_M + FieldConfig.HIVE_FRAME_WIDTH_M / 2.0 + IntakeCapture.HALF_LENGTH_M
+        r.x = mid + FieldConfig.HIVE_FRAME_WIDTH_M / 2.0 + IntakeCapture.HALF_LENGTH_M
                 + FieldConfig.HIVE_LEG_SIZE_M + 0.02;
         r.y = mid + FieldConfig.HIVE_FRAME_DEPTH_M / 2.0;
         assertFalse("clear of the leg by 2 cm", Referee.onHiveLeg(r));

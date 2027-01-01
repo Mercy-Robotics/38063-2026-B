@@ -40,6 +40,7 @@ import org.firstinspires.ftc.teamcode.telemetry.Dashboard;
 import org.firstinspires.ftc.teamcode.telemetry.Publisher;
 import org.firstinspires.ftc.teamcode.teleop.StartChoice;
 import org.firstinspires.ftc.teamcode.teleop.TeleOpProgram;
+import org.firstinspires.ftc.teamcode.world.FlowerBelief;
 
 /**
  * One robot in any world. {@link #update()} runs the 17 {@link LoopSection} steps in order, each inside {@link
@@ -119,6 +120,13 @@ public final class Robot {
     private double seedRequestHeadingRad;
     private long seededLoop = -1;
     private TurretZero.Carry turretCarry;
+    /** An older FLOWER carry is refused (s), as the turret's is. */
+    private static final double FLOWER_CARRY_MAX_AGE_S = 30.0;
+    private FlowerBelief.Carry flowerCarry;
+    private boolean flowerCarryRead;
+    private int flowersPulled;
+    private int flowersLeft;
+    private int cellThirds = -1;
 
     // In LoopSection order.
     private final Runnable[] steps = {this::stepClock, this::stepBulkClear, this::stepRead, this::stepRecordInputs,
@@ -231,6 +239,11 @@ public final class Robot {
      */
     public void turretCarry(TurretZero.Carry c) {
         turretCarry = c;
+    }
+
+    /** The same for what AUTO did at the FLOWERs. */
+    public void flowerCarry(FlowerBelief.Carry c) {
+        flowerCarry = c;
     }
 
     public Inputs inputs() {
@@ -380,6 +393,7 @@ public final class Robot {
             inputs.match.seedYM = seedRequestYM;
             inputs.match.seedHeadingRad = seedRequestHeadingRad;
             readTurretCarry(inputs.match);
+            readFlowerCarry(inputs.match);
         }
         if (parts.replaysExtras()) {
             parts.readExtras(inputs.timing, inputs.tuning, inputs.worker);
@@ -476,6 +490,10 @@ public final class Robot {
         }
         state.sticksOnly = guard.sticksOnly();
         hooks.world.update(inputs, state, ctx);
+        if (flowerCarry != null && inputs.match.opModeKind == MatchInputs.Kind.AUTO) {
+            flowerCarry.cellThirds = shot.cells().carry();
+            hooks.world.writeCarry(flowerCarry, ctx.nowNs);
+        }
     }
 
     private void stepIntent() {
@@ -571,6 +589,26 @@ public final class Robot {
         m.turretCarryOffsetCounts = turretCarry.offsetCounts;
         m.turretCarryRaw = turretCarry.lastRaw;
         m.turretCarryNs = turretCarry.writtenNs;
+    }
+
+    private void readFlowerCarry(MatchInputs m) {
+        if (flowerCarry == null || m.opModeKind != MatchInputs.Kind.TELEOP) {
+            return;
+        }
+        if (m.phase != MatchInputs.Phase.INIT) {
+            flowerCarry.clear(); // used up
+        } else if (!flowerCarryRead) {
+            flowerCarryRead = true; // its age is judged once: a long INIT does not lose it
+            double ageS = (ctx.nowNs - flowerCarry.writtenNs) * 1e-9;
+            if (flowerCarry.valid && ageS >= 0.0 && ageS <= FLOWER_CARRY_MAX_AGE_S) {
+                flowersPulled = flowerCarry.pulled;
+                flowersLeft = flowerCarry.left;
+                cellThirds = flowerCarry.cellThirds;
+            }
+        }
+        m.flowersPulled = flowersPulled;
+        m.flowersLeft = flowersLeft;
+        m.cellThirds = cellThirds;
     }
 
     private void stepSuperstructure() {

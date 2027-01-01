@@ -46,6 +46,8 @@ public final class WorldSnapshot {
     public boolean ourUpIsAudience;
     public final double[] fillPmf = new double[WorldView.FILL_BINS];
     public boolean midTip;
+    /** Our count has the up CELL full: it tips as soon as the last balls land. */
+    public boolean tipDue;
     public int ballCount;
     public final double[] ballX = new double[MAX_BALLS];
     public final double[] ballY = new double[MAX_BALLS];
@@ -119,6 +121,7 @@ public final class WorldSnapshot {
             fillPmf[i] = w.fillPmf(i);
         }
         midTip = w.midTip();
+        tipDue = s.shot.nextCell;
         int nb = Math.min(w.ballCount(), MAX_BALLS);
         ballCount = nb;
         for (int i = 0; i < nb; i++) {
@@ -212,7 +215,7 @@ partnerPreset = w.partnerPreset().ordinal();
             double y = ballY[i];
             if (src == WorldView.SOURCE_PRIOR_GARDEN || src == WorldView.SOURCE_SEEN && inGarden(x, y)) {
                 gardenExp += c;
-            } else if (src == WorldView.SOURCE_PRIOR_PARTNER_DROP) {
+            } else if (src == WorldView.SOURCE_PRIOR_PARTNER_DROP || src == WorldView.SOURCE_SEEN && inDropRow(x, y)) {
                 partnerDropExp += c;
                 pdx += c * x;
                 pdy += c * y;
@@ -240,6 +243,11 @@ partnerPreset = w.partnerPreset().ordinal();
             partnerDropX = Double.NaN;
             partnerDropY = Double.NaN;
         }
+    }
+
+    /** In the row the P6 partner staged: along its side, near the red wall. */
+    private boolean inDropRow(double x, double y) {
+        return PartnerModel.hasDropRow(partnerPreset) && x < 0.5 && Math.abs(y - PlannerConfig.P6_ROW_Y_M) < 0.1;
     }
 
     /** Inside our GARDEN strip (with a ball's reach). */
@@ -275,6 +283,7 @@ partnerPreset = w.partnerPreset().ordinal();
         ourUpIsAudience = o.ourUpIsAudience;
         System.arraycopy(o.fillPmf, 0, fillPmf, 0, fillPmf.length);
         midTip = o.midTip;
+        tipDue = o.tipDue;
         ballCount = o.ballCount;
         System.arraycopy(o.ballX, 0, ballX, 0, MAX_BALLS);
         System.arraycopy(o.ballY, 0, ballY, 0, MAX_BALLS);
@@ -338,6 +347,7 @@ partnerPreset = w.partnerPreset().ordinal();
         ourUpIsAudience = true;
         VolleyModel.delta(fillPmf, 15);
         midTip = false;
+        tipDue = false;
         ballCount = 0;
         robotCount = 0;
         for (int f = 0; f < WorldView.FLOWERS; f++) {

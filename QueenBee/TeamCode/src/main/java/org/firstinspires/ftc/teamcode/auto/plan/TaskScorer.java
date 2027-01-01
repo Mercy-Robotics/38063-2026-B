@@ -149,7 +149,7 @@ public final class TaskScorer {
     }
 
     /** AUTO: after a task ending at {@code t} at a pose, the park is still in time. */
-    private boolean parkReachable(double t, double x, double y, double h) {
+    boolean parkReachable(double t, double x, double y, double h) {
         return !auto() || t + parkCostP90(x, y, h) <= parkDeadline() + 1e-9;
     }
 
@@ -467,6 +467,10 @@ public final class TaskScorer {
                 exp = n.drop;
                 pick = cfg.lanePick;
                 break;
+            case Lanes.LOADING_ROW:
+                exp = Lanes.loadingRow(root, lane);
+                pick = cfg.seenPick;
+                break;
             case Lanes.WALL_ROW:
                 exp = n.wallRow;
                 pick = n.scanned ? cfg.seenPick : auto() ? cfg.spillPick : cfg.spillPick * UNSCANNED_FACTOR;
@@ -512,6 +516,8 @@ public final class TaskScorer {
             case Lanes.PARTNER_DROP:
                 n.drop = left;
                 break;
+            case Lanes.LOADING_ROW:
+                break; // for scripts only: the planner's tree never repeats it
             default:
                 n.wallRow = left;
                 break;
