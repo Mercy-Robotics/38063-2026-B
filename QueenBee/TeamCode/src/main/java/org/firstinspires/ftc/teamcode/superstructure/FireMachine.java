@@ -126,6 +126,7 @@ public final class FireMachine {
             dipless = Math.min(dipless, noDipTurns - 1); // an empty lane; the next ball gets one turn
         }
         gate.unread(!in.s2Read && !in.s2Fault);
+        gate.wantRetry(in.fireAsked && !in.holdFire && in.permit && in.shovelClear && in.gateOk);
         gate.update(t, in.dtS, edge, (in.ballStaged || !in.s2Read) && !in.s2Fault);
         boolean turnDone = gate.takeTurnDone();
         if (gate.faulted()) {

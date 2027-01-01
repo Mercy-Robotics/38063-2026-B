@@ -60,6 +60,7 @@ public final class GateCrank {
     private State state = State.IDLE;
     /** The driver cleared a fault: the lane may push at an open gate until the next turn. */
     private boolean driverRetry;
+    private boolean retryWanted = true;
     private Event event = Event.NONE;
     private double phase;
     private boolean phaseKnown;
@@ -151,6 +152,11 @@ public final class GateCrank {
         ballLeft = dipped;
         blind = dead;
         beamDoubt = doubt;
+    }
+
+    /** The shot is still asked for and allowed; without that no second turn starts. Call before {@link #update}. */
+    public void wantRetry(boolean wanted) {
+        retryWanted = wanted;
     }
 
     /** S2 was not read this loop; call before {@link #update} and pass a staged ball there: it is not proven gone. */
@@ -253,6 +259,8 @@ public final class GateCrank {
                     } else if (beamDoubt && !beamMoved) {
                         beamStuck = true; // a last ball would have rolled back off S2
                         finishTurn(tS);
+                    } else if (!retryWanted) {
+                        finishTurn(tS); // the slow finish closed the finger: that ends the shot
                     } else {
                         startTurn(tS);
                         state = State.RETRY;

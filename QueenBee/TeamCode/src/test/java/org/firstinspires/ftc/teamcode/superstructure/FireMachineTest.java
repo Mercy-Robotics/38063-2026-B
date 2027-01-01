@@ -58,6 +58,24 @@ public class FireMachineTest {
         in.wheelRadPerS = W;
     }
 
+    /** RT let go, HOLD FIRE, or a closed fire gate before the retry: the turn is over, with no second one. */
+    @Test
+    public void aRetryNeedsTheShotStillAskedAndAllowed() {
+        for (int why = 0; why < 3; why++) {
+            setUp();
+            feed();
+            in.fireAsked = why != 0;
+            in.holdFire = why == 1;
+            in.permit = why != 2;
+            for (int k = 0; k < 300; k++) {
+                step();
+                assertFalse("case " + why, s.gate == SuperState.Gate.RETRY);
+            }
+            assertTrue("case " + why, f.gate.closed());
+            assertFalse(s.gateFault);
+        }
+    }
+
     @Test
     public void aNormalShotIsCountedByS2AndConfirmedByTheDip() {
         feed();
@@ -215,7 +233,6 @@ public class FireMachineTest {
     @Test
     public void aGateFaultAbortsTheShot() {
         feed();
-        in.fireAsked = false;
         int guard = 0;
         while (f.state() != SuperState.Fire.ABORT && guard++ < 3000) {
             step();
