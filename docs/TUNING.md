@@ -136,4 +136,4 @@ OpMode runs. Every other number is a constant in the class that uses it.
 - `DISABLE_SHOOTER` Disable shooter: false, range on/off (INIT only)
 - `DISABLE_TURRET` Disable turret: false, range on/off (INIT only)
 - `DISABLE_HOOD` Disable hood: false, range on/off (INIT only)
-- `DISABLE_FLOWER_CHECK` Disable FLOWER check: false, range on/off (INIT only; LT in INIT also flips it)
+- `DISABLE_FLOWER_CHECK` Disable FLOWER check: false, range on/off (INIT only; holding LT 1 s in INIT also flips it)

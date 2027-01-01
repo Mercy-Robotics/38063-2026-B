@@ -86,7 +86,7 @@ do not run the indexer backward, and tell the team.
 | 25 | Measure the field ([FIELD-RUNBOOK.md](FIELD-RUNBOOK.md) section 3), the wall inside faces and FLOWER centers first | Values entered with their source |
 | 26 | Tags and webcam under event light | Pose matches a taped spot and does not jump |
 | 27 | Shovel at a real FLOWER, slowly, lift down | Clears everything, balls drain. Set `PULL_BENCH_PASSED` only after this |
-| 28 | **Look at the FLOWER pipes before the first match.** The camera check is on and counts yellow pixels. If any pipe is yellow, press LT in INIT to turn it off, because an empty FLOWER could look full | INIT shows `FLOWER camera check: OFF` with yellow pipes, `ON` with green ones. With green pipes, an empty and a full FLOWER both read right |
+| 28 | **Look at the FLOWER pipes before the first match.** The camera check is on and counts yellow pixels. If any pipe is yellow, hold LT for 1 s in INIT to turn it off, because an empty FLOWER could look full | INIT shows `FLOWER camera check: OFF` with yellow pipes, `ON` with green ones. With green pipes, an empty and a full FLOWER both read right |
 | 29 | Still shots, then moving shots | Raise `CAL_STAGE` only as each stage passes |
 | 30 | Film the first HIVE tips | Tip time and spill reach taken from the video |
 | 31 | QB Auto on both alliances, then the forced park | No contact, ends parked before 0:00 |

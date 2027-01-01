@@ -19,6 +19,7 @@ import org.firstinspires.ftc.teamcode.math.Angles;
  *       failures in a row refuse until a new INIT confirm. Movement and then stillness re-zeros too.</li>
  *   <li>After START nothing is zeroed, except once while the heading is SUSPECT and the robot is commanded still and
  *       still.</li>
+ *   <li>A drive command before a zero has landed makes the heading SUSPECT: the gyro may have calibrated on the move.</li>
  * </ul>
  */
 public final class GyroGuard {
@@ -73,6 +74,8 @@ public final class GyroGuard {
 
     private boolean zeroInFlight;
     private boolean zeroIsRecovery;
+    /** The drive was commanded while this zero was in flight. */
+    private boolean zeroMoved;
     private long zeroRequestNs;
     private int zeroResetCount;
     private boolean zeroSawNotReady;
@@ -191,8 +194,13 @@ public final class GyroGuard {
         out.imuUsed = imuOk;
         guardOff = !MatchLock.MATCH_LOCK && disabled;
 
+        if (zeroInFlight && !driveCommandedStill && !zeroMoved) {
+            zeroMoved = true;
+            sig.headingSuspect = true;
+            events |= LocSignals.EVT_HEADING_SUSPECT;
+        }
         boolean ownZero = zeroInFlight || (ctx.nowNs - zeroLandedNs) * 1e-9 < ZERO_GRACE_S;
-        sig.ownInitZero = ownZero && !zeroIsRecovery && !pinpointRestart;
+        sig.ownInitZero = ownZero && !zeroIsRecovery && !zeroMoved && !pinpointRestart;
         boolean foreignReset = pinpointRestart || (sig.resetSeen && !ownZero);
         if (started && foreignReset && !sig.headingSuspect) {
             sig.headingSuspect = true; // a power-up zero may have been taken while the robot moved
@@ -438,6 +446,7 @@ public final class GyroGuard {
         }
         zeroInFlight = true;
         zeroIsRecovery = recovery;
+        zeroMoved = false;
         zeroRequestNs = ctx.nowNs;
         zeroResetCount = odo.resetCount;
         zeroSawNotReady = false;
@@ -464,7 +473,7 @@ public final class GyroGuard {
         everZeroed = true;
         events |= LocSignals.EVT_GYRO_ZERO_DONE;
         if (zeroIsRecovery) {
-            sig.headingSuspect = false;
+            sig.headingSuspect = zeroMoved;
             return;
         }
         if (!seedValid) {
