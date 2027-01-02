@@ -204,6 +204,58 @@ public class SuperstructureRegressionTest {
         GateCrank.forgetLeftOpen();
     }
 
+    /** After the driver's retry the finger is open: nothing is pushed into a turning wheel, and none starts unasked. */
+    @Test
+    public void afterTheRetryThePushHasNoWheelToReach() {
+        TuningSnapshot saved = TuningSnapshot.take();
+        SuperRig r = new SuperRig();
+        QbTuning.Pit.DISABLE_TURRET = true; // the rig's turret does not move: driven, it would lose its zero
+        r.state.tuning = new TuningShadow();
+        r.req.initConfirm = true;
+        r.req.countEntry = 3;
+        r.loop();
+        r.req.initConfirm = false;
+        r.req.countEntry = Requests.NO_COUNT_ENTRY;
+        r.in.match.phase = MatchInputs.Phase.RUNNING;
+        r.in.match.started = true;
+        r.req.fireMode = FireMode.MANUAL;
+        r.loop();
+        r.sup.fire.gate.fault();
+        r.req.ask(Goal.EJECT_INDEXER, Requests.Source.DRIVER);
+        r.loop();
+        assertFalse(r.sup.fire.gate.faulted());
+        double cps = 195.0 * Shooter.MAIN_COUNTS_PER_RAD;
+        boolean pushed = false;
+        for (int k = 0; k < 60; k++) {
+            if (k == 30) {
+                cps = 0.0;
+            }
+            r.in.shooter.wheelCounts += cps * DT;
+            r.in.shooter.wheelCountsPerS = cps;
+            r.req.clear();
+            r.req.fireMode = FireMode.MANUAL;
+            r.req.ask(Goal.COLLECT, Requests.Source.DRIVER);
+            r.loop();
+            assertEquals("the wheel stays off", 0.0, r.out.shooter.wheelPower, 0.0);
+            if (k < 30) {
+                assertTrue("no push into a coasting wheel", r.out.indexer.rollerPower <= 0.0);
+            }
+            pushed |= r.out.indexer.rollerPower > 0.0;
+        }
+        assertTrue("the driver can still push a jam through", pushed);
+        // a shot asked: the wheel runs, and only the gate's own turn may push now
+        r.req.clear();
+        r.req.fireMode = FireMode.MANUAL;
+        r.req.fireAsked = true;
+        r.req.ask(Goal.MANUAL, Requests.Source.DRIVER);
+        r.loop();
+        assertTrue(r.out.shooter.wheelPower > 0.0);
+        assertTrue(r.out.indexer.rollerPower <= 0.0);
+        saved.restore();
+        TuningShadow.bump();
+        GateCrank.forgetLeftOpen();
+    }
+
     @Test
     public void anUnknownCountDoesNotSpinTheWheelByItself() {
         SuperRig r = new SuperRig();
