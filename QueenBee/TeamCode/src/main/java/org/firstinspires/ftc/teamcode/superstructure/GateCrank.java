@@ -63,6 +63,9 @@ public final class GateCrank {
      * and then only an eye can tell.
      */
     private static boolean leftOpen;
+    /** Where it was then (turns), NaN if that was not known, and whether a finished turn had run past closed. */
+    private static double leftPhase = Double.NaN;
+    private static boolean leftPast;
 
     private State state = State.IDLE;
     /** The driver cleared a fault: the lane may push at an open gate until the next turn. */
@@ -122,13 +125,20 @@ public final class GateCrank {
         return true;
     }
 
-    /** A new OpMode: a gate left part open is not closed, and nobody knows where the finger is. */
+    /** A new OpMode: a gate left part open is not closed; where the finger is, only if the last one knew. */
     public void restore() {
         failedTurn = false;
         if (leftOpen) {
-            phase = releasePhase;
-            phaseKnown = false;
+            phaseKnown = !Double.isNaN(leftPhase);
+            phase = phaseKnown ? leftPhase : releasePhase;
+            finished = leftPast;
         }
+    }
+
+    private void leave() {
+        leftOpen = !closed();
+        leftPhase = phaseKnown && state != State.FAULT ? phase : Double.NaN;
+        leftPast = ranPast();
     }
 
     public static void forgetLeftOpen() {
@@ -324,7 +334,7 @@ public final class GateCrank {
             // the phase estimate never runs away
             phase = Math.min(phase, 1.0);
         }
-        leftOpen = !closed();
+        leave();
     }
 
     /**
@@ -391,7 +401,7 @@ public final class GateCrank {
         power = 0.0;
         indexerOverride = Double.NaN;
         event = Event.GATE_FAULT;
-        leftOpen = true;
+        leave();
     }
 
     /** The driver wants another try. Nobody knows where the finger is: {@link #closed} stays false until a turn ends. */
@@ -418,7 +428,7 @@ public final class GateCrank {
         }
         power = 0.0;
         indexerOverride = Double.NaN;
-        leftOpen = !closed();
+        leave();
     }
 
     public State state() {

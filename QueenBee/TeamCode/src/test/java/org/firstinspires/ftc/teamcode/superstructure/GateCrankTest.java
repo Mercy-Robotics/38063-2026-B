@@ -198,6 +198,28 @@ public class GateCrankTest {
         assertEquals(GateCrank.State.IDLE, g.state());
     }
 
+    /** AUTO may end in a turn: TeleOp knows where the finger was, and can turn it home. A fault carries no phase. */
+    @Test
+    public void theNextOpModeKnowsWhereATurnStopped() {
+        GateCrank auto = new GateCrank();
+        auto.feed(0.0, false);
+        double edgeAt = auto.releasePhase / auto.rateTurnsPerS;
+        auto.update(edgeAt, edgeAt, true, false);
+        auto.halt();
+        GateCrank teleOp = new GateCrank();
+        teleOp.restore();
+        assertFalse(teleOp.closed());
+        assertTrue(teleOp.phaseKnown());
+        assertEquals(auto.phase(), teleOp.phase(), 0.0);
+        assertTrue(teleOp.close(0.0));
+        teleOp.fault();
+        GateCrank next = new GateCrank();
+        next.restore();
+        assertFalse(next.closed());
+        assertFalse(next.phaseKnown());
+        GateCrank.forgetLeftOpen();
+    }
+
     @Test
     public void haltStopsTheFeed() {
         GateCrank g = new GateCrank();
