@@ -633,6 +633,7 @@ public final class Superstructure implements SuperStep {
         boolean shotGoal = g == Goal.SCORE || g == Goal.MANUAL || autoShot(req, g);
         // a refused SCORE turns into HOLD, which AUTO_SCORE also fires under
         shotAsked = req.fireAsked && shotGoal;
+        robotShot = autoShot(req, g);
         f.fireAsked = req.fireAsked && shotGoal && aim.ready() && degraded.allowed(Goal.SCORE);
         f.permit = state.fire.permit && !rules.noShot() && !rules.noGateTurn();
         f.holdFire = req.holdFire || req.fireHeld() || g.holdsFire;
@@ -853,6 +854,8 @@ public final class Superstructure implements SuperStep {
     private boolean wheelSlow;
     /** The driver asks for a shot, whether or not the wheel is ready for it. */
     private boolean shotAsked;
+    /** AUTO_SCORE asks for the shot by itself. */
+    private boolean robotShot;
 
     private void setRollers(SuperState s, Goal g, double t) {
         double ip = index.intakePower();
@@ -886,12 +889,17 @@ public final class Superstructure implements SuperStep {
             }
         }
         // after the driver's retry the finger stands open: the wheel stays off until a shot is asked, and the push,
-        // which clears a jam, runs only while the wheel is slow, so that it throws no ball
-        if (gate.mayPush() && !gate.closed() && !fire.feeding()) {
-            if (!shotAsked) {
+        // which clears a jam, runs only while the wheel is slow, so that it throws no ball. A robot that asks for the
+        // shot itself can't let go, so its wheel stays off until the push has staged a ball
+        boolean retryOpen = gate.mayPush() && !gate.closed() && !fire.feeding();
+        boolean robotAsks = robotShot || indexArgs.selfDriving || ruleArgs.auto;
+        s.gateLetGo = retryOpen && shotAsked && !robotAsks && !s.ballStaged;
+        if (retryOpen) {
+            boolean spin = shotAsked && (s.ballStaged || !robotAsks);
+            if (!spin) {
                 mech.shooter.spin(0.0, false);
             }
-            if (xp > 0.0 && (shotAsked || !wheelSlow)) {
+            if (xp > 0.0 && (spin || !wheelSlow)) {
                 xp = 0.0;
             }
         }

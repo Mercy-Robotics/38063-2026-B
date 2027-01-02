@@ -174,6 +174,8 @@ public final class SuperState {
     public boolean gateFault;
     public boolean s2Fault;
     public boolean ehLost;
+    /** The gate is open after a retry and a held shot keeps the lane from loading. */
+    public boolean gateLetGo;
     /** Range faults per {@link Mech}. */
     public final boolean[] rangeLatch = new boolean[MECH_COUNT];
     /** The newest refusal per {@link Goal}; NONE when the goal last ran. */
@@ -239,6 +241,7 @@ public final class SuperState {
         gateFault = false;
         s2Fault = false;
         ehLost = false;
+        gateLetGo = false;
         for (int i = 0; i < MECH_COUNT; i++) {
             rangeLatch[i] = false;
         }
@@ -319,7 +322,7 @@ public final class SuperState {
         r.putInt(launchCount);
         r.putEnum(pocketLeft);
         r.putEnum(pocketRight);
-        r.putByte((gateFault ? 1 : 0) | (s2Fault ? 2 : 0) | (ehLost ? 4 : 0));
+        r.putByte((gateFault ? 1 : 0) | (s2Fault ? 2 : 0) | (ehLost ? 4 : 0) | (gateLetGo ? 8 : 0));
         r.putBools(rangeLatch, MECH_COUNT);
         for (int i = 0; i < GOAL_COUNT; i++) {
             r.putByte(refusal[i] == null ? 0 : refusal[i].code);
@@ -373,6 +376,7 @@ public final class SuperState {
         gateFault = (f & 1) != 0;
         s2Fault = (f & 2) != 0;
         ehLost = (f & 4) != 0;
+        gateLetGo = (f & 8) != 0;
         r.getBools(rangeLatch, MECH_COUNT);
         for (int i = 0; i < GOAL_COUNT; i++) {
             refusal[i] = Refusal.of(r.getByte());

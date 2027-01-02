@@ -11,6 +11,7 @@ import org.firstinspires.ftc.teamcode.io.MatchInputs;
 import org.firstinspires.ftc.teamcode.shot.FireMode;
 import org.firstinspires.ftc.teamcode.sim.CoastingWheel;
 import org.firstinspires.ftc.teamcode.subsystems.Shooter;
+import org.firstinspires.ftc.teamcode.telemetry.DsScreen;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -168,6 +169,91 @@ public class GateWaitTest {
             assertFalse(next.sup.gate.closed());
             assertFalse(next.sup.gate.mayPush());
         }
+    }
+
+    private static String screen(SuperRig r) {
+        DsScreen screen = new DsScreen(r.state.tuning);
+        screen.in().init = false;
+        screen.in().sup = r.s();
+        screen.update(0.0);
+        return screen.text().toString();
+    }
+
+    /** The turret from its stop to the preset's angle, as fast as it can turn: a shot needs it on its target. */
+    private static void turnTurretAhead(SuperRig r) {
+        long ahead = Math.round(-TurretZero.STOP_NEG_RAD * TurretZero.COUNTS_PER_RAD);
+        while (r.in.turret.rawCounts < ahead) {
+            r.in.turret.rawCounts = Math.min(ahead, r.in.turret.rawCounts + 50);
+            ask(r, Goal.HOLD, false);
+        }
+    }
+
+    /** A shot, a gate fault and Y, with three balls in the lane and none at the gate. */
+    private static SuperRig retried(boolean turret) {
+        QbTuning.Pit.DISABLE_TURRET = !turret;
+        TuningShadow.bump();
+        SuperRig r = teleOp(3);
+        if (turret) {
+            turnTurretAhead(r);
+        }
+        shoot(r);
+        r.sup.fire.gate.fault();
+        reads(r, SHOT);
+        ask(r, Goal.EJECT_INDEXER, false);
+        assertFalse(r.sup.gate.faulted());
+        return r;
+    }
+
+    /** MANUAL: the driver holds the shot, is told to let go, and the lane then loads and shoots. */
+    @Test
+    public void aHeldShotAfterTheRetrySaysLetGoAndLoads() {
+        SuperRig r = retried(true);
+        CoastingWheel wheel = new CoastingWheel(SHOT);
+        for (int k = 0; k < 3.0 / DT; k++) {
+            reads(r, SHOT);
+            ask(r, Goal.MANUAL, true);
+            assertTrue(r.out.indexer.rollerPower <= 0.0);
+        }
+        assertTrue(screen(r), screen(r).contains("let go to load"));
+        for (int k = 0; k < 27.0 / DT && !r.in.indexer.s2Blocked; k++) {
+            wheel.step(DT);
+            r.in.shooter.wheelCounts = wheel.counts();
+            r.in.shooter.wheelCountsPerS = wheel.countsPerS();
+            ask(r, Goal.HOLD, false);
+            r.in.indexer.s2Blocked = r.out.indexer.rollerPower > 0.0; // the pushed ball reaches the beam
+        }
+        assertTrue("the lane loads", r.in.indexer.s2Blocked);
+        r.state.fire.permit = true;
+        for (int k = 0; k < 5.0 / DT && !r.sup.gate.closed(); k++) {
+            reads(r, 1.01 * r.sup.mech.shooter.targetRadPerS()); // the counts are whole: read a little high
+            ask(r, Goal.MANUAL, true);
+            // the ball leaves the beam at the release point
+            r.in.indexer.s2Blocked &= !(r.sup.fire.feeding() && r.sup.gate.phase() > r.sup.gate.releasePhase);
+        }
+        assertTrue("the shot's turn closes the gate", r.sup.gate.closed());
+        assertEquals("one ball shot", 2, r.s().heldCount);
+    }
+
+    /** AUTO_SCORE asks by itself, so there is nothing to let go of: the lane loads with the wheel off. */
+    @Test
+    public void autoScoreLoadsAfterTheRetryWithTheWheelOff() {
+        SuperRig r = retried(false);
+        CoastingWheel wheel = new CoastingWheel(SHOT);
+        boolean loaded = false;
+        for (int k = 0; k < 27.0 / DT && !loaded; k++) {
+            wheel.step(DT);
+            r.in.shooter.wheelCounts = wheel.counts();
+            r.in.shooter.wheelCountsPerS = wheel.countsPerS();
+            r.req.clear();
+            r.req.fireMode = FireMode.AUTO_SCORE;
+            r.req.fireAsked = true;
+            r.req.ask(Goal.HOLD, Requests.Source.DRIVER);
+            r.loop();
+            assertEquals("the wheel is off", 0.0, r.out.shooter.wheelPower, 0.0);
+            assertFalse(screen(r).contains("let go"));
+            loaded = r.out.indexer.rollerPower > 0.0;
+        }
+        assertTrue("the lane loads", loaded);
     }
 
     /** After Y the push waits as long, then runs. */
