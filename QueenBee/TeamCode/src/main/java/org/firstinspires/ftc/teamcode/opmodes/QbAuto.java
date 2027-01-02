@@ -8,6 +8,7 @@ import org.firstinspires.ftc.teamcode.Robot;
 import org.firstinspires.ftc.teamcode.RobotFactory;
 import org.firstinspires.ftc.teamcode.RobotHooks;
 import org.firstinspires.ftc.teamcode.auto.exec.AutoRequestSource;
+import org.firstinspires.ftc.teamcode.superstructure.SuperState;
 import org.firstinspires.ftc.teamcode.auto.routes.TaskScripts;
 import org.firstinspires.ftc.teamcode.config.MatchLock;
 import org.firstinspires.ftc.teamcode.core.MonotonicClock;
@@ -137,6 +138,9 @@ public class QbAuto extends OpMode {
                 if (robot.state().loc.driveHold) {
                     runText.append("\nAUTO HOLD: ").append(robot.state().loc.holdReason.name())
                             .append(" (robot will not drive)");
+                }
+                if ((robot.state().sup.ledFlags & SuperState.LED_GATE_RETRIES_SPENT) != 0) {
+                    runText.append("\nGATE FAULT: 2 automatic retries used");
                 }
                 String alert = topAlert();
                 if (alert != null) {

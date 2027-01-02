@@ -79,6 +79,11 @@ public final class Superstructure implements SuperStep {
     public final LiftMachine lift = new LiftMachine();
     public final ShovelMachine shovel;
     public final S2Health s2 = new S2Health();
+    /** A robot that drives itself retries a gate left in doubt by a slow loop this often in one OpMode. */
+    public static final int SELF_GATE_RETRIES = 2;
+    private int gateRetries;
+    /** The gate faulted only because its phase was in doubt. */
+    private boolean doubtFault;
     private final JamWatch intakeJam = new JamWatch();
     private final JamWatch indexerJam = new JamWatch();
     private final JamWatch liftJam = new JamWatch();
@@ -169,6 +174,8 @@ public final class Superstructure implements SuperStep {
         shovelBlocked = false;
         wheelOverride = Double.NaN;
         closeWaitSinceS = Double.NaN;
+        gateRetries = 0;
+        doubtFault = false;
     }
 
     @Override
@@ -280,8 +287,19 @@ public final class Superstructure implements SuperStep {
         } else if (pressed) { // one try a press: a stall faults again
             indexerJam.clearFaultByDriver(t);
         }
+        boolean drivesItself = m.opModeKind == MatchInputs.Kind.AUTO || req.mode == TeleOpMode.AUTONOMOUS;
         if (g == Goal.EJECT_INDEXER && pressed) {
             fire.clearFaultByDriver(s);
+            doubtFault = false;
+        } else if (doubtFault && drivesItself && gateRetries < SELF_GATE_RETRIES && mech.enabled && !stale
+                && degraded.allowed(Goal.EJECT_INDEXER) && !s2.faulted() && fire.confirmed()) {
+            // what Y does, with nobody to press it: only once the wheel showed that the last ball left
+            gateRetries++;
+            fire.clearFaultByDriver(s);
+            doubtFault = false;
+        }
+        if (doubtFault && drivesItself && gateRetries >= SELF_GATE_RETRIES) {
+            s.ledFlags |= SuperState.LED_GATE_RETRIES_SPENT;
         }
         if (g == Goal.EJECT_FLYWHEEL) {
             flywheelJam.clearFaultByDriver(t);
@@ -886,6 +904,7 @@ public final class Superstructure implements SuperStep {
                 if ((ruleArgs.auto || indexArgs.selfDriving || gate.ranPast()) && gate.canClose()) {
                     closeWaitSinceS = Double.isNaN(closeWaitSinceS) ? t : closeWaitSinceS;
                 } else {
+                    doubtFault = gate.doubted();
                     gate.fault(); // "Y to retry"
                 }
             }

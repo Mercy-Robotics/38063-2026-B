@@ -120,6 +120,8 @@ public final class SuperState {
     public static final int LED_COLLECTING = 1 << 7;
     /** The open gate waits for the flywheel to stop before it closes or loads. */
     public static final int LED_GATE_WAIT = 1 << 8;
+    /** The gate stays faulted after the automatic retries. */
+    public static final int LED_GATE_RETRIES_SPENT = 1 << 9;
 
     /** Holding the intake while full (G407). */
     public static final int RUMBLE_FULL = 1;

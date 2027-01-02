@@ -201,7 +201,9 @@ public final class DsScreen {
             }
         }
         newLine();
-        if (s != null && s.gateLetGo) {
+        if (s != null && (s.ledFlags & SuperState.LED_GATE_RETRIES_SPENT) != 0) {
+            sb.append("GATE FAULT: 2 automatic retries used");
+        } else if (s != null && s.gateLetGo) {
             sb.append("GATE OPEN: let go to load, the wheel stops first");
         } else if (s != null && (s.ledFlags & SuperState.LED_GATE_WAIT) != 0) {
             sb.append("GATE OPEN: wheel stopping");

@@ -15,7 +15,7 @@ import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 
-/** A slow loop leaves the gate's phase in doubt, through the whole superstructure. */
+/** A slow loop leaves the gate's phase in doubt. A robot that drives itself has nobody to press Y. */
 public class GateDoubtTest {
     private static final double DT = SuperRig.DT;
     private TuningSnapshot saved;
@@ -99,9 +99,87 @@ public class GateDoubtTest {
         }
     }
 
-    /** The gate gets the loop's real time: the capped one would leave the finger 0.31 turn on and read 0.14. */
+    /** A 20 ms loop with a single spike of 10 to 30 ms, and longer ones: the next ball is still fed, with no driver. */
     @Test
-    public void aLoopPastTheCapIsStillInDoubt() {
+    public void aSelfDrivingRobotFeedsAgainAfterASlowLoop() {
+        for (double[] slow : new double[][] {{DT, 0.03}, {DT, 0.04}, {DT, 0.05}, {0.03, DT}, {0.04, DT}, {0.05, DT},
+                {0.11, DT}, {DT, 0.11}}) {
+            GateCrank.forgetLeftOpen();
+            SuperRig r = rig(MatchInputs.Kind.AUTO, 3);
+            String which = slow[0] + "/" + slow[1] + " s";
+            shot(r, slow[0], slow[1], true);
+            assertFalse(which + ": stays faulted", r.sup.gate.faulted());
+            shot(r, DT, DT, true);
+            assertEquals(which, 1, r.s().heldCount);
+        }
+    }
+
+    /** The finger in doubt takes no push while the wheel still turns. */
+    @Test
+    public void theRetryPushesNoBallIntoACoastingWheel() {
+        SuperRig r = rig(MatchInputs.Kind.AUTO, 3);
+        shot(r, 0.11, DT, true);
+        for (int k = 0; k < 100; k++) {
+            loop(r, DT);
+            assertTrue(r.out.indexer.rollerPower <= 0.0);
+            assertEquals(0.0, r.out.shooter.wheelPower, 0.0);
+        }
+    }
+
+    /** Twice by itself, then it stays faulted and says so. */
+    @Test
+    public void theThirdDoubtStaysFaulted() {
+        SuperRig r = rig(MatchInputs.Kind.AUTO, 4);
+        for (int n = 0; n < 3; n++) {
+            shot(r, 0.11, DT, true);
+        }
+        for (int k = 0; k < 100; k++) {
+            loop(r, DT);
+            assertTrue(r.sup.gate.faulted());
+        }
+        DsScreen screen = new DsScreen(r.state.tuning);
+        screen.in().init = false;
+        screen.in().sup = r.s();
+        screen.update(0.0);
+        assertTrue(screen.text().toString(), screen.text().toString().contains("2 automatic retries used"));
+    }
+
+    /** A ball that left the beam and gave the wheel no dip may sit between them: no retry. */
+    @Test
+    public void noRetryWithABallUnaccountedFor() {
+        SuperRig r = rig(MatchInputs.Kind.AUTO, 3);
+        shot(r, 0.11, DT, false);
+        assertTrue(r.sup.gate.faulted());
+    }
+
+    /** A stuck gate has no retry of this kind: it ends faulted. */
+    @Test
+    public void aStuckGateStaysFaulted() {
+        SuperRig r = rig(MatchInputs.Kind.AUTO, 3);
+        r.in.indexer.s2Blocked = true;
+        for (int k = 0; k < 400; k++) {
+            wheel = 1.01 * r.sup.mech.shooter.targetRadPerS();
+            loop(r, DT);
+        }
+        assertTrue(r.sup.gate.faulted());
+        r.in.indexer.s2Blocked = false;
+        for (int k = 0; k < 200; k++) {
+            loop(r, DT);
+            assertTrue(r.sup.gate.faulted());
+        }
+    }
+
+    /** A driver who is there still presses Y. */
+    @Test
+    public void aDriversTeleOpKeepsTheFaultForY() {
+        SuperRig r = rig(MatchInputs.Kind.TELEOP, 3);
+        shot(r, 0.11, DT, true);
+        assertTrue(r.sup.gate.faulted());
+    }
+
+    /** The debounce reports the edge a loop late: the slow loop that first read the beam clear still counts. */
+    @Test
+    public void anEdgeFirstReadInASlowLoopIsInDoubt() {
         SuperRig r = rig(MatchInputs.Kind.TELEOP, 3);
         shot(r, 0.11, DT, true);
         assertFalse(r.sup.gate.closed());

@@ -97,6 +97,8 @@ public final class GateCrank {
     private double edgeAgeS = Double.NaN;
     private double edgeLoopS = Double.NaN;
     private double dipLoopS = Double.NaN;
+    /** The phase is unknown only because a slow loop left the finger's place in doubt. */
+    private boolean doubted;
     /** The last thing was a finished turn, so a phase over 0 is travel past closed. */
     private boolean finished;
     private boolean phaseKnown;
@@ -206,6 +208,7 @@ public final class GateCrank {
 
     private void startTurn(double tS) {
         driverRetry = false;
+        doubted = false;
         closing = false;
         state = State.TURNING;
         stateSinceS = tS;
@@ -232,6 +235,7 @@ public final class GateCrank {
             return false;
         }
         closing = true;
+        doubted = false;
         edgeSeen = true;
         overshoot = 0.0;
         finished = false;
@@ -483,6 +487,7 @@ public final class GateCrank {
         } else {
             phase = releasePhase;
             phaseKnown = false;
+            doubted = true;
             return false;
         }
         return true;
@@ -512,6 +517,7 @@ public final class GateCrank {
             phaseKnown = false;
             finished = false;
             driverRetry = true;
+            doubted = false;
             failedTurn = false;
         }
     }
@@ -565,6 +571,10 @@ public final class GateCrank {
     /** This loop: the lane is empty and S2 still shows a ball. */
     public boolean beamStuck() {
         return beamStuck;
+    }
+
+    public boolean doubted() {
+        return doubted;
     }
 
     public boolean faulted() {
