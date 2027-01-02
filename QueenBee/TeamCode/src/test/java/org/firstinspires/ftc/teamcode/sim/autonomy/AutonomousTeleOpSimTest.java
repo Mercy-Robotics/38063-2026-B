@@ -26,6 +26,7 @@ public class AutonomousTeleOpSimTest {
     static final int SEEDS = 20;
     static final long FIRST_SEED = 5101L;
     private static final int[] autoPts = new int[SEEDS];
+    private static final int[] autoMade = new int[SEEDS];
     private static final int[] basePts = new int[SEEDS];
     private static final int[] autoLegs = new int[SEEDS];
     private static final boolean[] autoParked = new boolean[SEEDS];
@@ -54,12 +55,24 @@ public class AutonomousTeleOpSimTest {
             AutonomySim.Run a = AutonomySim.autonomous(seed, AutonomySim.Arena.NONE, KineticPort.NONE).play();
             AutonomySim.restore();
             autoPts[i] = a.points();
+            autoMade[i] = a.made();
             autoLegs[i] = a.judge.hiveEpisodes;
             autoParked[i] = a.run.balls.referee().parked;
             System.out.println(String.format(Locale.ROOT, "autonomous seed %d: %d pts, %d made, %s, parked %b",
                     seed, a.points(), a.made(), a.judge, autoParked[i]));
         }
         ran = true;
+    }
+
+    /** A floor: a robot whose turret or pose is lost makes nothing, and no rule test notices. */
+    @Test
+    public void autonomousAloneMakesABallOnAtLeastEighteenSeeds() {
+        runAlone();
+        int scored = 0;
+        for (int made : autoMade) {
+            scored += made > 0 ? 1 : 0;
+        }
+        assertTrue(scored + " of " + SEEDS + " seeds made a ball", scored >= 18);
     }
 
     @Test

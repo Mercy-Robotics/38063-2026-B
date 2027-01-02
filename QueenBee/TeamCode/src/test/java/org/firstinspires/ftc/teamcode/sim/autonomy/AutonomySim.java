@@ -231,7 +231,7 @@ public final class AutonomySim {
         r.phase(MatchInputs.Phase.INIT);
         r.robot.localization().hives().assume(TagMap.HIVE_RED, o.redHiveAudUp);
         r.robot.localization().hives().assume(TagMap.HIVE_BLUE, o.blueHiveAudUp);
-        r.world.placeTurretAtZeroStop();
+        r.world.placeTurretAtStartStop(); // the drive team confirms it there in INIT
         BallWorld w = r.world.balls();
         for (int i = 0; i < preload; i++) {
             w.preload(Ball.POLLEN, Alliance.RED);
