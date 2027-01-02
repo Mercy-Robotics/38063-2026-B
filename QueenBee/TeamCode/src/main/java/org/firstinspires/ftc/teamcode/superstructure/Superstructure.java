@@ -53,8 +53,11 @@ public final class Superstructure implements SuperStep {
      * page 11's measured coast-down replaces it (s). MEASURE
      */
     public static final double COAST_S = 25.0;
-    /** The wheel may coast this long; a speed that never falls is a bad reading, and the gate faults (s). MEASURE */
-    public static final double CLOSE_WAIT_S = 10.0;
+    /**
+     * The close waits this much longer than the coast time; a speed that has not fallen by then is a bad reading, and
+     * the gate faults (s).
+     */
+    public static final double CLOSE_MARGIN_S = 5.0;
     private static final double TURRET_CPR = QbConfig.Turret.COUNTS_PER_RAD;
     private static final double TURRET_RANGE_RAD = 3.543;
     private static final double LIFT_RANGE_LOW_M = -0.005;
@@ -903,7 +906,7 @@ public final class Superstructure implements SuperStep {
         }
         if (waiting && wheelSlow) {
             gate.close(t);
-        } else if (waiting && t - closeWaitSinceS >= CLOSE_WAIT_S - 1e-9) {
+        } else if (waiting && t - closeWaitSinceS >= coastS + CLOSE_MARGIN_S - 1e-9) {
             gate.fault();
         }
         mech.intakePower = eh.lost() ? 0.0 : ip;

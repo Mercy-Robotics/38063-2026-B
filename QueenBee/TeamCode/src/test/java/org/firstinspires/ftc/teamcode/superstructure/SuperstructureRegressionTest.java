@@ -182,21 +182,28 @@ public class SuperstructureRegressionTest {
             gate.update(r.ctx.tS, 0.0, true, false);
             // past closed by a slow loop: turned home in every mode
             gate.update(r.ctx.tS, (1.0 - gate.releasePhase + 0.3) / gate.rateTurnsPerS, false, false);
+            CoastingWheel wheel = new CoastingWheel(195.0);
             double cps = 195.0 * Shooter.MAIN_COUNTS_PER_RAD;
-            for (int k = 0; k < 600; k++) {
-                if (falls && k == 100) {
-                    assertFalse("not while it spins", gate.closed() || gate.closing() || gate.faulted());
-                    cps = 0.0;
+            for (int k = 0; k < 1750; k++) {
+                if (falls) { // the plant's own coast-down
+                    wheel.step(DT);
+                    r.in.shooter.wheelCounts = wheel.counts();
+                    r.in.shooter.wheelCountsPerS = wheel.countsPerS();
+                } else {
+                    r.in.shooter.wheelCounts += cps * DT;
+                    r.in.shooter.wheelCountsPerS = cps;
                 }
-                r.in.shooter.wheelCounts += cps * DT;
-                r.in.shooter.wheelCountsPerS = cps;
+                boolean spinning = falls && wheel.mainRadPerS() > Superstructure.CLOSE_WHEEL_RAD_PER_S;
                 r.req.clear();
                 r.req.ask(Goal.COLLECT, Requests.Source.DRIVER);
                 r.loop();
+                if (spinning) {
+                    assertFalse("not while it spins", gate.closed() || gate.closing() || gate.faulted());
+                }
                 if (!falls) {
                     assertFalse("never with a fast wheel", gate.closing() || gate.closed());
-                    assertTrue("a fault only after the wait", !gate.faulted()
-                            || k * DT >= Superstructure.CLOSE_WAIT_S - 1e-9);
+                    assertTrue("a fault only after the coast time", !gate.faulted()
+                            || k * DT > 25.0);
                 }
             }
             assertEquals(falls, gate.closed());

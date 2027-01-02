@@ -85,7 +85,7 @@ public class GateWaitTest {
         assertEquals(turns, g.phase(), 1e-6);
     }
 
-    /** A dead encoder reads 0 right after a shot: the open gate stays still for the whole coast-down. */
+    /** A dead encoder reads 0 right after a shot: the open gate stays still for the whole coast-down, then closes. */
     @Test
     public void aDeadEncoderDoesNotTurnTheGateIntoACoastingWheel() {
         SuperRig r = teleOp(0);
@@ -97,6 +97,12 @@ public class GateWaitTest {
             assertFalse("turned after " + k * DT + " s", r.sup.gate.closing() || r.sup.gate.closed());
             assertTrue("pushed after " + k * DT + " s", r.out.indexer.rollerPower <= 0.0);
         }
+        for (int k = 0; k < 10.0 / DT; k++) {
+            reads(r, 0.0);
+            ask(r, Goal.COLLECT, false);
+            assertFalse("the fault comes after the wait", r.sup.gate.faulted());
+        }
+        assertTrue(r.sup.gate.closed());
     }
 
     /** After Y the push waits as long, then runs. */
