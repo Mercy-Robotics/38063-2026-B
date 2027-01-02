@@ -248,6 +248,42 @@ public class GateCrankTest {
         GateCrank.forgetLeftOpen();
     }
 
+    /** A slow loop with the S2 edge in it: the edge may have come at its start, so the finger is not at the release. */
+    @Test
+    public void aSlowLoopWithTheEdgeDoesNotReadAsClosedWhenTheFingerIsPast() {
+        GateCrank g = new GateCrank();
+        g.feed(0.0, false);
+        run(g, 0.0, 1.0, 0.1, false); // the phase is known
+        assertTrue(g.feed(1.0, false));
+        double t = 1.0;
+        double travel = 0.0;
+        for (int k = 0; k < 100 && g.state() != GateCrank.State.IDLE || k == 0; k++) {
+            double dt = k == 0 ? 0.16 : k == 1 ? 0.11 : 0.005;
+            t += dt;
+            travel += (k == 0 ? 1.0 : g.power() / g.feedPower) * g.rateTurnsPerS * dt;
+            g.update(t, dt, k == 1, k == 0); // the edge came at the start of the second loop
+        }
+        assertEquals(GateCrank.State.IDLE, g.state());
+        assertTrue("finger at " + travel, !g.closed() || Math.abs(travel - 1.0) <= g.closedTurns);
+        GateCrank.forgetLeftOpen();
+    }
+
+    /** The doubt of a slow loop's edge goes with the phase into the next OpMode. */
+    @Test
+    public void aSlowLoopsEdgeStaysInDoubtInTheNextOpMode() {
+        GateCrank first = new GateCrank();
+        first.feed(0.0, false);
+        first.update(0.11, 0.11, true, false);
+        first.halt();
+        GateCrank next = new GateCrank();
+        next.restore();
+        assertTrue(next.feed(1.0, false));
+        run(next, 1.0, 2.0, Double.NaN, false);
+        assertEquals(GateCrank.State.IDLE, next.state());
+        assertFalse(next.closed());
+        GateCrank.forgetLeftOpen();
+    }
+
     @Test
     public void haltStopsTheFeed() {
         GateCrank g = new GateCrank();

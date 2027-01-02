@@ -66,6 +66,7 @@ public final class GateCrank {
     /** Where it was then (turns), NaN if that was not known, and whether a finished turn had run past closed. */
     private static double leftPhase = Double.NaN;
     private static boolean leftPast;
+    private static double leftSlack;
     /** When an OpMode last saw it there (ns). */
     private static long leftNs;
     /** As long as the turret zero is carried ({@code TurretZero.handoffMaxAgeS}): later a hand may have turned it. */
@@ -87,6 +88,11 @@ public final class GateCrank {
     private double phase;
     /** Turns past closed since the turn's start, which {@link #phase} stops at. */
     private double overshoot;
+    /**
+     * The finger may stand this far (turns) past {@link #phase}: the edge or dip that last set it came at any time in
+     * its loop, and {@link #phase} takes it as just then.
+     */
+    private double slack;
     /** The last thing was a finished turn, so a phase over 0 is travel past closed. */
     private boolean finished;
     private boolean phaseKnown;
@@ -145,6 +151,7 @@ public final class GateCrank {
             phaseKnown = !Double.isNaN(leftPhase);
             phase = phaseKnown ? leftPhase : releasePhase;
             finished = leftPast;
+            slack = leftSlack;
         }
     }
 
@@ -170,6 +177,7 @@ public final class GateCrank {
         leftOpen = !closed();
         leftPhase = phaseKnown && state != State.FAULT ? phase : Double.NaN;
         leftPast = ranPast();
+        leftSlack = slack;
     }
 
     public static void forgetLeftOpen() {
@@ -205,6 +213,7 @@ public final class GateCrank {
         timeoutS = nominal * (phaseKnown ? timeoutFactor : firstTimeoutFactor);
         if (!phaseKnown) {
             phase = 0.0;
+            slack = 0.0;
         }
         overshoot = 0.0;
         finished = false;
@@ -282,6 +291,7 @@ public final class GateCrank {
                     if (!edgeSeen) {
                         phase = releasePhase;
                         overshoot = 0.0;
+                        slack = rate(feedPower) * dt;
                         phaseKnown = true;
                         edgeSeen = true;
                     }
@@ -298,6 +308,7 @@ public final class GateCrank {
                     sinceDip = 0.0;
                     phase = dipPhase;
                     overshoot = 0.0;
+                    slack = rate(feedPower) * dt;
                     phaseKnown = true;
                     edgeSeen = true;
                 }
@@ -327,13 +338,16 @@ public final class GateCrank {
                 power = slowPower;
                 if (s2Edge) {
                     // the ball left late: still suspect, but the phase is known again
+                    if (phase <= releasePhase) {
+                        slack = rate(slowPower) * dt;
+                    }
                     phase = Math.max(phase, releasePhase);
                     phaseKnown = true;
                     edgeSeen = true;
                     event = Event.RELEASED;
                 }
                 if (phase >= 1.0 || tS - stateSinceS >= finishLimitS - 1e-9) {
-                    phase = past();
+                    settle();
                     if (edgeSeen || ballLeft || !ballStaged) {
                         failedTurn &= ballStaged || closing; // closing an empty gate shows no ball leaving
                         finishTurn(tS);
@@ -421,8 +435,7 @@ public final class GateCrank {
     private void finishTurn(double tS) {
         state = State.IDLE;
         stateSinceS = tS;
-        phase = past(); // the next turn starts from here
-        finished = true;
+        finished = settle(); // the next turn starts from here
         power = 0.0;
         if (event != Event.RELEASED) {
             event = Event.TURN_DONE;
@@ -430,10 +443,22 @@ public final class GateCrank {
         lastTurnDone = true;
     }
 
-    /** How far the finger stands past closed (turns); 0 within {@link #closedTurns}. */
-    private double past() {
+    /**
+     * The phase a turn ends at: 0 only if the finger is within {@link #closedTurns} past closed wherever it may be,
+     * else how far it surely ran past. False, with the phase unknown, when it can't be told.
+     */
+    private boolean settle() {
         double p = overshoot % 1.0;
-        return p > closedTurns ? p : 0.0;
+        if (p + slack <= closedTurns) {
+            phase = 0.0;
+        } else if (p > closedTurns && slack <= closedTurns) {
+            phase = p;
+        } else {
+            phase = releasePhase;
+            phaseKnown = false;
+            return false;
+        }
+        return true;
     }
 
     /** True once per finished turn. */
