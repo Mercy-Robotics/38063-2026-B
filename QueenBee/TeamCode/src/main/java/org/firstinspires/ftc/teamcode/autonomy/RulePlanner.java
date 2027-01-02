@@ -320,9 +320,14 @@ public final class RulePlanner implements TaskPlanner {
 
     /** The robot track on park spot {@code spot} of alliance {@code a}, or -1. */
     public int robotOnSpot(WorldView w, Alliance a, int spot) {
+        return robotOnSpot(w, a, spot, 0);
+    }
+
+    /** As {@link #robotOnSpot(WorldView, Alliance, int)}, from track {@code first} on. */
+    int robotOnSpot(WorldView w, Alliance a, int spot, int first) {
         parkPose(a, spot, spotPose);
         int n = Math.min(w.robotCount(), WorldView.MAX_ROBOTS);
-        for (int r = 0; r < n; r++) {
+        for (int r = first; r < n; r++) {
             if (overlapsSpot(w.robotXM(r), w.robotYM(r), w.robotRadiusM(r))) {
                 return r;
             }

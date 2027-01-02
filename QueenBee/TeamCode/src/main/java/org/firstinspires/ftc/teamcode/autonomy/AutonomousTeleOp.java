@@ -245,11 +245,14 @@ public final class AutonomousTeleOp implements RequestSource {
             park.robotSeen(w.robotXM(r), w.robotYM(r), w.robotVxMps(r), w.robotVyMps(r), w, intent.alliance(), s, tS);
         }
         for (int spot = 0; spot < ParkSpots.COUNT; spot++) {
-            int robot = rules.robotOnSpot(w, intent.alliance(), spot);
-            // a track held at the field's edge is a wall seen through a pose error
-            if (robot >= 0 && !atEdge(w.robotXM(robot)) && !atEdge(w.robotYM(robot))) {
-                park.spotTaken(spot, w.robotXM(robot), w.robotYM(robot),
-                        w.robotKind(robot) == TrackKind.OPPONENT, s, tS);
+            // every track on the spot: one skipped at the edge must not hide the next
+            for (int robot = rules.robotOnSpot(w, intent.alliance(), spot, 0); robot >= 0;
+                    robot = rules.robotOnSpot(w, intent.alliance(), spot, robot + 1)) {
+                // a track held at the field's edge is a wall seen through a pose error
+                if (!atEdge(w.robotXM(robot)) && !atEdge(w.robotYM(robot))) {
+                    park.spotTaken(spot, w.robotXM(robot), w.robotYM(robot),
+                            w.robotKind(robot) == TrackKind.OPPONENT, s, tS);
+                }
             }
         }
     }
