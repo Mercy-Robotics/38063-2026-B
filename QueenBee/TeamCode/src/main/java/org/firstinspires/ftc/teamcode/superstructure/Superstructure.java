@@ -48,6 +48,11 @@ public final class Superstructure implements SuperStep {
      * 0.9 m/s, an eighth of a shot's speed, so a ball that S2 does not show drops at the robot. MEASURE
      */
     public static final double CLOSE_WHEEL_RAD_PER_S = 25.0;
+    /**
+     * The flywheel is slow only this long after its last power, whatever the encoder reads: a dead one reads 0. Setup
+     * page 11's measured coast-down replaces it (s). MEASURE
+     */
+    public static final double COAST_S = 25.0;
     /** The wheel may coast this long; a speed that never falls is a bad reading, and the gate faults (s). MEASURE */
     public static final double CLOSE_WAIT_S = 10.0;
     private static final double TURRET_CPR = QbConfig.Turret.COUNTS_PER_RAD;
@@ -89,6 +94,7 @@ public final class Superstructure implements SuperStep {
     public final Interlocks interlocks = new Interlocks();
     public final ClearanceClamp clamp = new ClearanceClamp();
     public final DockFacts dock = new DockFacts();
+    public double coastS = COAST_S;
 
     private final IndexMachine.In indexArgs = new IndexMachine.In();
     private final FireMachine.In fireArgs = new FireMachine.In();
@@ -354,7 +360,8 @@ public final class Superstructure implements SuperStep {
             guardShovel(liftNow, liftCmd, turretNow, hoodValid);
         }
         wheelSlow = in.shooter.connected && !stale && flywheelJam.clear() != JamWatch.Clear.FAULT
-                && Math.abs(mech.shooter.wheelRadPerS()) <= CLOSE_WHEEL_RAD_PER_S;
+                && Math.abs(mech.shooter.wheelRadPerS()) <= CLOSE_WHEEL_RAD_PER_S
+                && GateCrank.wheelCoasted(ctx.nowNs, coastS);
         setRollers(s, g, t);
         mech.turretZeroValid = zero.valid();
         mech.turretOffsetCounts = zero.offsetCounts();
@@ -385,6 +392,9 @@ public final class Superstructure implements SuperStep {
                 double cap = liftJam.powerCap(loopTS);
                 out.lift.power = Math.max(-cap, Math.min(cap, out.lift.power));
             }
+        }
+        if (out.shooter.wheelPower != 0.0) {
+            GateCrank.wheelPowered(ctx.nowNs);
         }
         lastIntakeCmd = out.intake.rollerPower;
         lastIndexerCmd = out.indexer.rollerPower;
@@ -582,6 +592,7 @@ public final class Superstructure implements SuperStep {
         x.dipShot = dipShotPending;
         x.s2Fault = s.s2Fault;
         x.selfDriving = req.mode == TeleOpMode.AUTONOMOUS;
+        x.gateHolds = !gate.closed() && !(gate.mayPush() && wheelSlow);
         dipShotPending = false;
     }
 

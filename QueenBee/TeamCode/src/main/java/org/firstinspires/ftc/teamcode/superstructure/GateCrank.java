@@ -67,6 +67,10 @@ public final class GateCrank {
     private static double leftPhase = Double.NaN;
     private static boolean leftPast;
 
+    /** When the flywheel last had power (ns): the next OpMode's gate waits for that coast too. */
+    private static boolean wheelPowered;
+    private static long wheelPoweredNs;
+
     private State state = State.IDLE;
     /** The driver cleared a fault: the lane may push at an open gate until the next turn. */
     private boolean driverRetry;
@@ -143,6 +147,17 @@ public final class GateCrank {
 
     public static void forgetLeftOpen() {
         leftOpen = false;
+        wheelPowered = false;
+    }
+
+    public static void wheelPowered(long nowNs) {
+        wheelPowered = true;
+        wheelPoweredNs = nowNs;
+    }
+
+    /** The flywheel has had no power for this long (s). A time before the stamp is another clock's. */
+    public static boolean wheelCoasted(long nowNs, double coastS) {
+        return !wheelPowered || nowNs < wheelPoweredNs || (nowNs - wheelPoweredNs) * 1e-9 >= coastS - 1e-9;
     }
 
     /** The indexer may push forward outside a turn. */

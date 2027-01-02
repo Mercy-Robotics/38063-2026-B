@@ -66,6 +66,8 @@ public final class IndexMachine {
         public boolean s2Fault;
         /** The robot drives and scores on its own: no driver corrects the count. */
         public boolean selfDriving;
+        /** The open gate holds the push back: the staging time has not begun. */
+        public boolean gateHolds;
     }
 
     public double intakePower = 1.0;
@@ -304,7 +306,7 @@ public final class IndexMachine {
         } else if (s.countKnown && s.heldCount > 0 && !in.s2Blocked && !unseenAtGate && !in.feeding
                 && in.indexerOk) {
             next = SuperState.Index.STAGING;
-            if (state != SuperState.Index.STAGING) {
+            if (state != SuperState.Index.STAGING || in.gateHolds) {
                 stateSinceS = t;
             }
             if (t - stateSinceS < stageTimeoutS) {

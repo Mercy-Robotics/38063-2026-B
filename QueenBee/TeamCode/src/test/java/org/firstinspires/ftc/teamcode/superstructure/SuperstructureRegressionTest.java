@@ -10,6 +10,7 @@ import org.firstinspires.ftc.teamcode.config.QbTuning;
 import org.firstinspires.ftc.teamcode.config.TuningShadow;
 import org.firstinspires.ftc.teamcode.config.TuningSnapshot;
 import org.firstinspires.ftc.teamcode.io.MatchInputs;
+import org.firstinspires.ftc.teamcode.sim.CoastingWheel;
 import org.firstinspires.ftc.teamcode.subsystems.Shooter;
 import org.firstinspires.ftc.teamcode.subsystems.Shovel;
 import org.firstinspires.ftc.teamcode.subsystems.Turret;
@@ -224,20 +225,18 @@ public class SuperstructureRegressionTest {
         r.req.ask(Goal.EJECT_INDEXER, Requests.Source.DRIVER);
         r.loop();
         assertFalse(r.sup.fire.gate.faulted());
-        double cps = 195.0 * Shooter.MAIN_COUNTS_PER_RAD;
+        CoastingWheel wheel = new CoastingWheel(195.0);
         boolean pushed = false;
-        for (int k = 0; k < 60; k++) {
-            if (k == 30) {
-                cps = 0.0;
-            }
-            r.in.shooter.wheelCounts += cps * DT;
-            r.in.shooter.wheelCountsPerS = cps;
+        for (int k = 0; k < 1300; k++) {
+            wheel.step(DT);
+            r.in.shooter.wheelCounts = wheel.counts();
+            r.in.shooter.wheelCountsPerS = wheel.countsPerS();
             r.req.clear();
             r.req.fireMode = FireMode.MANUAL;
             r.req.ask(Goal.COLLECT, Requests.Source.DRIVER);
             r.loop();
             assertEquals("the wheel stays off", 0.0, r.out.shooter.wheelPower, 0.0);
-            if (k < 30) {
+            if (wheel.mainRadPerS() > Superstructure.CLOSE_WHEEL_RAD_PER_S || k * DT < 24.9) {
                 assertTrue("no push into a coasting wheel", r.out.indexer.rollerPower <= 0.0);
             }
             pushed |= r.out.indexer.rollerPower > 0.0;
