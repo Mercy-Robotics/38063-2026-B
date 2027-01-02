@@ -5,6 +5,8 @@
 
 # A gate left part open is a fact about the machine, which the next OpMode must know.
 superstructure.GateCrank#leftOpen -- the finger is where the last OpMode left it; carrying it over is the intent
+superstructure.GateCrank#leftPhase -- goes with leftOpen: where the finger was, NaN if the last OpMode did not know
+superstructure.GateCrank#leftPast -- goes with leftPhase: that phase is travel past closed after a finished turn
 
 # App-process latch: Kinetic registration runs once per app process on purpose.
 kinetic.KineticSetup#done -- once-per-process latch for Kinetic.tunables; carrying it across OpModes is the intent
