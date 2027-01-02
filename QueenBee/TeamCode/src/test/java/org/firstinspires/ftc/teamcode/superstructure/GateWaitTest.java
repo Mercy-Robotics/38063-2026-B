@@ -96,6 +96,7 @@ public class GateWaitTest {
         for (int k = 0; k < 24.9 / DT; k++) {
             reads(r, 0.0);
             ask(r, Goal.COLLECT, false);
+            assertFalse("no fault after " + k * DT + " s", r.sup.gate.faulted());
             assertFalse("turned after " + k * DT + " s", r.sup.gate.closing() || r.sup.gate.closed());
             assertTrue("pushed after " + k * DT + " s", r.out.indexer.rollerPower <= 0.0);
         }
@@ -281,6 +282,24 @@ public class GateWaitTest {
             }
             assertFalse(screen(r), screen(r).contains("GATE OPEN"));
         }
+    }
+
+    /** A setup page's longer coast-down moves the fault with it: a dead encoder never faults. */
+    @Test
+    public void theFaultFollowsTheMeasuredCoast() {
+        SuperRig r = teleOp(0);
+        r.sup.coastS = 40.0;
+        shoot(r);
+        leavePast(r, 0.3);
+        for (double t = 0.0; t < 50.0; t += DT) {
+            reads(r, 0.0);
+            ask(r, Goal.COLLECT, false);
+            assertFalse("no fault", r.sup.gate.faulted());
+            if (t < 39.9) {
+                assertFalse(r.sup.gate.closing() || r.sup.gate.closed());
+            }
+        }
+        assertTrue(r.sup.gate.closed());
     }
 
     /** INIT renews nothing: the carried phase keeps ageing until START, also over an OpMode stopped in INIT. */
