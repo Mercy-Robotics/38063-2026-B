@@ -61,14 +61,15 @@ public class TeleOpRunnerTest {
 
     @Test
     public void aRestartKeepsTheDriversCorrection() {
-        RobotRunner.ALLIANCE_CARRY.pick(Alliance.BLUE);
+        // RED corrected to BLUE: with no carried correction the restart would start on RED
+        RobotRunner.ALLIANCE_CARRY.pick(Alliance.RED);
         TeleOpRig r = new TeleOpRig();
         TeleOpRunner run = started(r);
         loop(run, r);
         r.hold(0, GamepadInputs.DPAD_LEFT);
         loop(run, r);
         run.alliance();
-        assertSame(Alliance.RED, started(new TeleOpRig()).alliance());
+        assertSame(Alliance.BLUE, started(new TeleOpRig()).alliance());
     }
 
     @Test
