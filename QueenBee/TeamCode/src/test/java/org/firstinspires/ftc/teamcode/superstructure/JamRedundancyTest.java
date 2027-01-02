@@ -4,6 +4,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import org.firstinspires.ftc.teamcode.io.MatchInputs;
 import org.junit.Test;
 
 /**
@@ -28,6 +29,23 @@ public class JamRedundancyTest {
         JamWatch j = new JamWatch();
         run(j, 0.0, 1.0, 1.0, EXPECTED, false);
         return j;
+    }
+
+    @Test
+    public void aLongInitWithATargetIsNoWheelJam() {
+        SuperRig r = new SuperRig();
+        r.in.match.opModeKind = MatchInputs.Kind.AUTO;
+        r.req.initConfirm = true;
+        r.req.countEntry = 4;
+        boolean asked = false;
+        for (int k = 0; k < 1500; k++) { // 30 s
+            r.state.shot.feasible = true;
+            r.state.shot.wheelRadPerS = 200.0;
+            r.loop();
+            asked |= r.sup.aim.hasSetpoints();
+            assertEquals(JamWatch.Clear.NONE, r.sup.jams[3].clear());
+        }
+        assertTrue("the wheel has a target in INIT", asked);
     }
 
     @Test
