@@ -51,12 +51,13 @@ public class SuperStateLogTest {
         s.gateFault = true;
         s.s2Fault = true;
         s.ehLost = true;
+        s.gateLetGo = true;
         s.rangeLatch[SuperState.Mech.HOOD.ordinal()] = true;
         s.rangeLatch[SuperState.Mech.SHOVEL.ordinal()] = true;
         s.refuse(Goal.FLOWER, Refusal.SHOVEL_POCKET);
         s.refuse(Goal.COLLECT, Refusal.COUNT_FULL);
         s.refuse(Goal.SCORE, Refusal.DOCK_TIMEOUT);
-        s.ledFlags = SuperState.LED_FLOWER | SuperState.LED_EH_LOST;
+        s.ledFlags = SuperState.LED_FLOWER | SuperState.LED_EH_LOST | SuperState.LED_GATE_WAIT;
         s.rumbleFlags = SuperState.RUMBLE_FIRED | SuperState.RUMBLE_FULL;
         s.feedWindowOpen = true;
         s.ballFired = true;
@@ -116,7 +117,8 @@ public class SuperStateLogTest {
         assertSame(BallQueue.Source.FLOWER, b.queue.source(2));
         assertEquals(2.25, b.queue.entryS(1), 0.0);
         assertSame(SuperState.Pocket.HELD, b.pocketRight);
-        assertTrue(b.gateFault && b.s2Fault && b.ehLost);
+        assertTrue(b.gateFault && b.s2Fault && b.ehLost && b.gateLetGo);
+        assertEquals(s.ledFlags, b.ledFlags);
         assertTrue(b.rangeLatched(SuperState.Mech.HOOD));
         assertFalse(b.rangeLatched(SuperState.Mech.LIFT));
         assertSame(Refusal.SHOVEL_POCKET, b.refusal(Goal.FLOWER));
@@ -126,6 +128,23 @@ public class SuperStateLogTest {
         assertEquals(87.125, b.firedTimeS, 0.0);
         assertEquals(-3.25, b.turretZeroRad, 0.0);
         assertEquals(123456789012L, b.liftZeroCounts);
+    }
+
+    /** The match code logs its own flags in 8 to 64 of the same byte. */
+    @Test
+    public void letGoIsBit128OfTheFlagByte() {
+        SuperState s = new SuperState();
+        byte[] off = bytes(s);
+        s.gateLetGo = true;
+        byte[] on = bytes(s);
+        int changed = 0;
+        for (int i = 0; i < off.length; i++) {
+            if (on[i] != off[i]) {
+                assertEquals(128, (on[i] ^ off[i]) & 0xff);
+                changed++;
+            }
+        }
+        assertEquals(1, changed);
     }
 
     @Test

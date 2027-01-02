@@ -118,6 +118,8 @@ public final class SuperState {
     public static final int LED_FLOWER = 1 << 6;
     /** Sage. */
     public static final int LED_COLLECTING = 1 << 7;
+    /** The open gate waits for the flywheel to stop before it closes or loads. */
+    public static final int LED_GATE_WAIT = 1 << 8;
 
     /** Holding the intake while full (G407). */
     public static final int RUMBLE_FULL = 1;
@@ -176,8 +178,6 @@ public final class SuperState {
     public boolean ehLost;
     /** The gate is open after a retry and a held shot keeps the lane from loading. */
     public boolean gateLetGo;
-    /** The open gate waits for the flywheel to stop before it closes or loads. */
-    public boolean gateWheelWait;
     /** Range faults per {@link Mech}. */
     public final boolean[] rangeLatch = new boolean[MECH_COUNT];
     /** The newest refusal per {@link Goal}; NONE when the goal last ran. */
@@ -244,7 +244,6 @@ public final class SuperState {
         s2Fault = false;
         ehLost = false;
         gateLetGo = false;
-        gateWheelWait = false;
         for (int i = 0; i < MECH_COUNT; i++) {
             rangeLatch[i] = false;
         }
@@ -325,7 +324,7 @@ public final class SuperState {
         r.putInt(launchCount);
         r.putEnum(pocketLeft);
         r.putEnum(pocketRight);
-        r.putByte((gateFault ? 1 : 0) | (s2Fault ? 2 : 0) | (ehLost ? 4 : 0) | (gateLetGo ? 8 : 0) | (gateWheelWait ? 16 : 0));
+        r.putByte((gateFault ? 1 : 0) | (s2Fault ? 2 : 0) | (ehLost ? 4 : 0) | (gateLetGo ? 128 : 0)); // 8 to 64 are the match code's
         r.putBools(rangeLatch, MECH_COUNT);
         for (int i = 0; i < GOAL_COUNT; i++) {
             r.putByte(refusal[i] == null ? 0 : refusal[i].code);
@@ -379,8 +378,7 @@ public final class SuperState {
         gateFault = (f & 1) != 0;
         s2Fault = (f & 2) != 0;
         ehLost = (f & 4) != 0;
-        gateLetGo = (f & 8) != 0;
-        gateWheelWait = (f & 16) != 0;
+        gateLetGo = (f & 128) != 0;
         r.getBools(rangeLatch, MECH_COUNT);
         for (int i = 0; i < GOAL_COUNT; i++) {
             refusal[i] = Refusal.of(r.getByte());
