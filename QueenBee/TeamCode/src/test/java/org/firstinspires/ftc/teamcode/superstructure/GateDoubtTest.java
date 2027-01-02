@@ -9,6 +9,7 @@ import org.firstinspires.ftc.teamcode.config.TuningShadow;
 import org.firstinspires.ftc.teamcode.config.TuningSnapshot;
 import org.firstinspires.ftc.teamcode.io.MatchInputs;
 import org.firstinspires.ftc.teamcode.shot.FireMode;
+import org.firstinspires.ftc.teamcode.sim.CoastingWheel;
 import org.firstinspires.ftc.teamcode.subsystems.Shooter;
 import org.firstinspires.ftc.teamcode.telemetry.DsScreen;
 import org.junit.After;
@@ -111,6 +112,44 @@ public class GateDoubtTest {
             assertFalse(which + ": stays faulted", r.sup.gate.faulted());
             shot(r, DT, DT, true);
             assertEquals(which, 1, r.s().heldCount);
+        }
+    }
+
+    /**
+     * The time from a slow loop to the next ball's turn, with a wheel that coasts down and a ball that reaches S2 only
+     * after the lane has pushed it for 0.3 s.
+     */
+    private double nextShotAfter(double edgeLoopS) {
+        GateCrank.forgetLeftOpen();
+        SuperRig r = rig(MatchInputs.Kind.AUTO, 3);
+        shot(r, edgeLoopS, DT, true);
+        CoastingWheel coast = null;
+        double pushedS = 0.0;
+        for (double t = 40 * DT; t < 60.0; t += DT) {
+            if (r.out.shooter.wheelPower > 0.0) {
+                coast = null;
+                wheel = 1.01 * r.sup.mech.shooter.targetRadPerS();
+            } else {
+                coast = coast == null ? new CoastingWheel(wheel) : coast;
+                coast.step(DT);
+                wheel = coast.mainRadPerS();
+            }
+            pushedS += r.out.indexer.rollerPower > 0.0 ? DT : 0.0;
+            r.in.indexer.s2Blocked = pushedS >= 0.3 - 1e-9;
+            loop(r, DT);
+            if (r.sup.fire.feeding()) {
+                return t;
+            }
+        }
+        return Double.POSITIVE_INFINITY;
+    }
+
+    /** A 10 to 30 ms spike costs no wait for the wheel to stop: the finger in doubt still holds a ball. */
+    @Test
+    public void aSpikeCostsNoCoastDown() {
+        for (double edgeLoopS : new double[] {0.03, 0.04, 0.05, 0.06, 0.11}) {
+            double s = nextShotAfter(edgeLoopS);
+            assertTrue(edgeLoopS + " s loop: next shot after " + s + " s", edgeLoopS > 0.1 || s < 2.0);
         }
     }
 

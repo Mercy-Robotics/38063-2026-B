@@ -52,6 +52,11 @@ public final class GateCrank {
      * farther. MEASURE
      */
     public double closedTurns = 0.15;
+    /**
+     * A finger in doubt that is surely within this far (turns) past closed still holds a ball, which the lane may push
+     * onto it: 90 deg, 30 deg short of where it lets one by. MEASURE
+     */
+    public double holdTurns = 0.25;
 
     /** Two dips farther apart than this have a missed ball between them. */
     private static final double MAX_RATE_ERROR = 0.3;
@@ -99,6 +104,8 @@ public final class GateCrank {
     private double dipLoopS = Double.NaN;
     /** The phase is unknown only because a slow loop left the finger's place in doubt. */
     private boolean doubted;
+    /** In doubt, but within {@link #holdTurns} wherever it is. */
+    private boolean holds;
     /** The last thing was a finished turn, so a phase over 0 is travel past closed. */
     private boolean finished;
     private boolean phaseKnown;
@@ -203,12 +210,18 @@ public final class GateCrank {
 
     /** The indexer may push forward outside a turn. */
     public boolean mayPush() {
-        return closed() || driverRetry;
+        return closed() || driverRetry || holds;
+    }
+
+    /** Not known to be closed, but it holds a ball: the next turn's edge sets the phase again. */
+    public boolean holds() {
+        return holds;
     }
 
     private void startTurn(double tS) {
         driverRetry = false;
         doubted = false;
+        holds = false;
         closing = false;
         state = State.TURNING;
         stateSinceS = tS;
@@ -488,6 +501,7 @@ public final class GateCrank {
             phase = releasePhase;
             phaseKnown = false;
             doubted = true;
+            holds = p + slack <= holdTurns;
             return false;
         }
         return true;
@@ -503,6 +517,7 @@ public final class GateCrank {
     /** The crank gives up: turns without any sign of a ball leaving. */
     public void fault() {
         state = State.FAULT;
+        holds = false;
         power = 0.0;
         indexerOverride = Double.NaN;
         event = Event.GATE_FAULT;

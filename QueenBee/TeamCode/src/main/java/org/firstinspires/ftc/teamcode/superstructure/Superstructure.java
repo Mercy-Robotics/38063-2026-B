@@ -614,7 +614,7 @@ public final class Superstructure implements SuperStep {
         x.dipShot = dipShotPending;
         x.s2Fault = s.s2Fault;
         x.selfDriving = req.mode == TeleOpMode.AUTONOMOUS;
-        x.gateHolds = !gate.closed() && !(gate.mayPush() && wheelSlow);
+        x.gateHolds = !gate.closed() && !gate.holds() && !(gate.mayPush() && wheelSlow);
         dipShotPending = false;
     }
 
@@ -912,7 +912,7 @@ public final class Superstructure implements SuperStep {
         // after the driver's retry the finger stands open: the wheel stays off until a shot is asked, and the push,
         // which clears a jam, runs only while the wheel is slow, so that it throws no ball. A robot that asks for the
         // shot itself can't let go, so its wheel stays off until the push has staged a ball
-        boolean retryOpen = gate.mayPush() && !gate.closed() && !fire.feeding();
+        boolean retryOpen = gate.mayPush() && !gate.closed() && !gate.holds() && !fire.feeding();
         boolean robotAsks = robotShot || indexArgs.selfDriving || ruleArgs.auto;
         s.gateLetGo = retryOpen && shotAsked && !robotAsks && !s.ballStaged;
         if (retryOpen) {
