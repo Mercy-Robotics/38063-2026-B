@@ -154,7 +154,7 @@ public class DsScreenTest {
         sup.zero.acceptHandoff(c, 0, 0);
         sup.zero.confirmAtStop(0);
         String text = show(d, r);
-        has(text, "AUTO's kept");
+        has(text, "AUTO's kept. If on ZERO stop: STOP, INIT");
         assertFalse(text, text.contains("NO ALLIANCE PICKED"));
     }
 

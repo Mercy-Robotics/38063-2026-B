@@ -293,7 +293,7 @@ public final class DsScreen {
                 sb.append(" (hold RS 1 s on the ZERO stop)");
             }
             if (in.keptTurretZero) {
-                sb.append(" (AUTO's kept: turret is not on the ZERO stop)");
+                sb.append(" (AUTO's kept. If on ZERO stop: STOP, INIT)");
             }
         }
         newLine();
