@@ -27,8 +27,6 @@ import org.firstinspires.ftc.teamcode.superstructure.SuperState;
  */
 public final class DriverIntent implements RequestSource {
 
-    /** Stick limit for the INIT confirm. */
-    public static final double HANDS_OFF_STICK = 0.1;
     public static final int COUNT_MAX = 4;
     /** {@link #hintEvents()} bits. */
     public static final int HINT_PARTNER_FACE = 1;
@@ -165,23 +163,12 @@ public final class DriverIntent implements RequestSource {
         out.countEntry = countEntry;
         out.mode = modes.mode();
         out.fireMode = modes.mode().fireMode();
-        if (reader.fired(Bindings.Job.INIT_CONFIRM) && handsOff(in)) {
+        if (reader.zeroConfirm()) {
             out.initConfirm = true;
             initConfirmEvent = true;
             boolean kept = (s.sup.rumbleFlags & SuperState.RUMBLE_TURRET_KEPT) != 0; // from last loop
             feedback.cue(kept ? Feedback.Cue.REFUSED : Feedback.Cue.DONE, Feedback.PAD1, tS);
         }
-    }
-
-    /** No stick pushed and nothing but RS pressed on gamepad 1. */
-    private boolean handsOff(Inputs in) {
-        double[] lx = in.gamepad.leftX;
-        double[] ly = in.gamepad.leftY;
-        double[] ry = in.gamepad.rightY;
-        double[] rx = in.gamepad.rightX;
-        return Math.abs(lx[0]) < HANDS_OFF_STICK && Math.abs(ly[0]) < HANDS_OFF_STICK
-                && Math.abs(rx[0]) < HANDS_OFF_STICK && Math.abs(ry[0]) < HANDS_OFF_STICK
-                && !reader.anyDown(0, Bindings.Control.RIGHT_STICK_BUTTON);
     }
 
     private void play(Inputs in, RobotState s, LoopContext ctx, Requests out) {

@@ -20,6 +20,8 @@ import org.firstinspires.ftc.teamcode.subsystems.Vision;
  * seed refinement, or the first lock while LOST. Field frame F, SI; the estimator takes FTC-frame inches.
  */
 public final class TagUpdate {
+    /** A hand zero this far from what a tag shows is wrong (TurretRehome.tagResidualRad). */
+    private static final double HAND_ZERO_OFF_RAD = 0.105;
     /** The tag limits (SI). */
     public static final class Params {
         public boolean enabled = true;
@@ -351,6 +353,17 @@ public final class TagUpdate {
         boolean checkZero = !in.turretZeroChecked && !zeroInPose;
         double zeroErr = checkZero ? turretErrorRad(ll, n) : 0.0;
         mech.turretRad += zeroErr;
+        if (in.turretZeroUntagged && !checkZero && !in.signals.headingSuspect && anyKnownTag(ll, n)) {
+            double err = turretErrorRad(ll, n);
+            zeroFrames.expire(tCap, p.firstLockWindowS);
+            zeroFrames.add(tCap, 0.0, 0.0, err);
+            if (zeroFrames.agree(p.zeroFrames, 1.0, p.zeroAgreeRad)) {
+                out.turretResidRad = err;
+            }
+            if (Math.abs(err) > HAND_ZERO_OFF_RAD) {
+                return RejectReason.CAMERA_POSE_UNKNOWN; // no pose through a turret angle that may be wrong
+            }
+        }
         int left = fit.begin(ll, n, pred3[0], pred3[1], pred3[2], mech.turretRad, mech.liftM, tCap);
         if (left == 0) {
             return RejectReason.UNKNOWN_TAG;
@@ -506,6 +519,15 @@ public final class TagUpdate {
     }
 
     /** The turret turn (rad) that points the camera at the largest known tag as it was seen, from {@link #pred3}. */
+    private static boolean anyKnownTag(LimelightInputs ll, int n) {
+        for (int i = 0; i < n; i++) {
+            if (TagMap.valid(ll.tagId[i])) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private double turretErrorRad(LimelightInputs ll, int n) {
         int best = -1;
         for (int i = 0; i < n; i++) {

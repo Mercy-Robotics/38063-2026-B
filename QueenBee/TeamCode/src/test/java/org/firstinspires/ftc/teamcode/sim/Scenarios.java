@@ -161,8 +161,8 @@ public final class Scenarios {
         MatchRunner r = new MatchRunner(o, SimTiming.Mode.CHARGED, kinetic, teleopHooks(kinetic, manualOpMode));
         r.kind(MatchInputs.Kind.TELEOP);
         r.phase(MatchInputs.Phase.INIT);
-        // the team sets the turret on its ZERO stop before the INIT confirm (the policy's Init holds the confirm)
-        r.world.placeTurretAtZeroStop();
+        // the team sets the turret on its start stop (+200) before the INIT confirm (the policy's Init holds the confirm)
+        r.world.placeTurretAtStartStop();
         org.firstinspires.ftc.teamcode.sim.ball.BallWorld w = r.world.balls();
         for (int i = 0; i < preload; i++) {
             w.preload(org.firstinspires.ftc.teamcode.sim.ball.Ball.POLLEN,

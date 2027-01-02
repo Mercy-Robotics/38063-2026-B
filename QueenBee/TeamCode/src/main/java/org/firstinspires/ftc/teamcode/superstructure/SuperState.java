@@ -38,7 +38,7 @@ public final class SuperState {
     public enum Shovel { STOW, TO_GATE, GATE, SWEEP_OUT, DOCK, SEAT, DRAIN, HOLD, BACK_OFF, SWEEP_IN, FAULT, TUNE }
 
     public enum Zero {
-        /** INIT, before the confirm on the -200 deg stop. */
+        /** INIT, before the confirm on the +200 deg stop. */
         UNCONFIRMED,
         VALID,
         /** Lost: no turret shots until a re-home. */

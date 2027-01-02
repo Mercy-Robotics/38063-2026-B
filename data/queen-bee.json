@@ -32,7 +32,7 @@
   "derive_sha256": "66fc67ed94cc9c557a0d011b9372497b5e58843f1952cf6b44f2825d8753a65a",
   "devices_sha256": "748bbde23d300b4fb3e21e1469ec7fb44507e97af022d48c99c4b4ed32c5e3fa",
   "extract": "1.0-m0-snapshot",
-  "manifest_sha256": "391dda40fcaf23e10aa2be0af3c0abe5d811e08e9a8c40a3d13afd5f130ab3b0",
+  "manifest_sha256": "a333e792a290be3a1e6c71392cf4ad5b4e7c7dd235d474f08f7647457bc24441",
   "mode": "static-snapshot",
   "posemath_sha256": "b963edb51052c7743fc35d91f8211e3cc2547fdb0e55aa4f0d4c8dd60c639db4"
  },

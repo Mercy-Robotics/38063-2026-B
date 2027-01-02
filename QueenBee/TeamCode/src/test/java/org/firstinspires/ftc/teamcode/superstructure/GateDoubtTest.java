@@ -65,9 +65,9 @@ public class GateDoubtTest {
         r.req.countEntry = Requests.NO_COUNT_ENTRY;
         r.in.match.phase = MatchInputs.Phase.RUNNING;
         r.in.match.started = true;
-        long ahead = Math.round(-TurretZero.STOP_NEG_RAD * TurretZero.COUNTS_PER_RAD);
-        while (r.in.turret.rawCounts < ahead) {
-            r.in.turret.rawCounts = Math.min(ahead, r.in.turret.rawCounts + 50);
+        long ahead = Math.round(-TurretZero.STOP_POS_RAD * TurretZero.COUNTS_PER_RAD);
+        while (r.in.turret.rawCounts > ahead) {
+            r.in.turret.rawCounts = Math.max(ahead, r.in.turret.rawCounts - 50);
             roll(r, DT);
             r.loop();
         }

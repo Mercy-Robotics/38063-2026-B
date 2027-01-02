@@ -5,7 +5,7 @@ import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 /**
  * The turret's zero: an offset in Through Bore counts, never written to the encoder. The turret has no zero switch.
  * <ul>
- * <li>INIT confirm: the team set the turret by hand on the -200 deg stop.</li>
+ * <li>INIT confirm: the team set the turret by hand on the +200 deg stop ({@link #START_STOP}).</li>
  * <li>Jump watch: a count that moves farther in one loop than the turret can turn. A jump to about 0 while the turret
  * is still is a Control Hub reset, which the last count repairs; any other jump makes the zero INVALID.</li>
  * <li>Dead encoder: an unplugged one still reads as connected, with a count that never changes. Power with no counts
@@ -34,6 +34,8 @@ public final class TurretZero {
         public long lastRaw;
         /** Loop clock (ns). */
         public long writtenNs;
+        /** A hand zero that no tag was compared with: TeleOp still has to. */
+        public boolean untagged;
 
         public void clear() {
             valid = false;
@@ -42,7 +44,11 @@ public final class TurretZero {
 
     /** VERIFY */
     public static final double COUNTS_PER_RAD = QbConfig.Turret.COUNTS_PER_RAD;
-    /** The -200 deg stop. VERIFY with the stop shoe's press-in. */
+    /** What every screen calls the stop the team starts on. */
+    public static final String START_STOP = "LEFT stop (+200)";
+    /** The +200 deg stop, where the team sets the turret by hand. VERIFY with the stop shoe's press-in. */
+    public static final double STOP_POS_RAD = QbConfig.Turret.START_STOP_RAD;
+    /** The -200 deg stop, where the re-home goes. VERIFY with the stop shoe's press-in. */
     public static final double STOP_NEG_RAD = QbConfig.Turret.ZERO_STOP_RAD;
 
     /** A raw count within this of 0 counts as "about 0" (counts). */
@@ -96,6 +102,15 @@ public final class TurretZero {
     private long highRaw;
     private double lastVelRadPerS;
     private double lastCommand;
+    /**
+     * A hand zero that the turret has not yet borne out by turning away from the start stop: on the other stop by
+     * mistake it cannot, so until then its power is the re-home's.
+     */
+    private boolean unproven;
+    private long unprovenRaw;
+    /** A hand zero that no tag has been compared with yet: the turret may not have been on the stop. */
+    private boolean untagged;
+    public double provedRad = Math.toRadians(5.0);
     /** Power moved no counts, and the zero was not set since. */
     private boolean stuck;
     /** {@link #offsetCounts} was good when the turret got stuck, and the count has not jumped since. */
@@ -108,7 +123,7 @@ public final class TurretZero {
     private long pushRaw;
 
     /**
-     * The team set the turret on the -200 deg stop. Refused while AUTO's carried zero puts the turret elsewhere: RS held
+     * The team set the turret on the +200 deg stop. Refused while AUTO's carried zero puts the turret elsewhere: RS held
      * with the turret away from the stop must not move a good zero.
      */
     public void confirmAtStop(long raw) {
@@ -116,7 +131,7 @@ public final class TurretZero {
             keptCarry = true;
             return;
         }
-        setAtStop(raw, Source.HAND_AT_STOP, Event.CONFIRMED);
+        setAtStop(raw, STOP_POS_RAD, Source.HAND_AT_STOP, Event.CONFIRMED);
     }
 
     /**
@@ -127,7 +142,7 @@ public final class TurretZero {
         double old = offsetCounts;
         boolean keep = stuck && oldGood;
         boolean keepChecked = keep && checked;
-        setAtStop(raw, Source.REHOMED, Event.REHOMED);
+        setAtStop(raw, STOP_NEG_RAD, Source.REHOMED, Event.REHOMED);
         checked = keepChecked;
         if (keep) {
             offsetCounts = old;
@@ -136,11 +151,19 @@ public final class TurretZero {
 
     /** {@link #confirmAtStop} at this count would keep AUTO's zero. */
     public boolean confirmRefused(long raw) {
-        return carried && state == State.VALID && Math.abs(angleRad(raw) - STOP_NEG_RAD) > handConfirmTolRad;
+        return carried && state == State.VALID && Math.abs(angleRad(raw) - STOP_POS_RAD) > handConfirmTolRad;
     }
 
-    private void setAtStop(long raw, Source from, Event e) {
-        offsetCounts = raw - STOP_NEG_RAD * COUNTS_PER_RAD;
+    /** A hand zero still held to the re-home's power. */
+    public boolean unproven() {
+        return unproven && state == State.VALID;
+    }
+
+    private void setAtStop(long raw, double stopRad, Source from, Event e) {
+        unproven = from == Source.HAND_AT_STOP;
+        untagged = unproven;
+        unprovenRaw = raw;
+        offsetCounts = raw - stopRad * COUNTS_PER_RAD;
         state = State.VALID;
         carried = false;
         keptCarry = false;
@@ -158,6 +181,13 @@ public final class TurretZero {
     /** The tags agree with the zero. */
     public void confirmByTags() {
         checked = true;
+        unproven = false;
+        untagged = false;
+    }
+
+    /** A hand zero that no tag has been compared with yet. */
+    public boolean untagged() {
+        return untagged && checked && state == State.VALID;
     }
 
     public boolean checked() {
@@ -204,6 +234,8 @@ public final class TurretZero {
             state = State.VALID;
             checked = true;
             carried = true;
+            untagged = c.untagged;
+            unproven = false;
             source = Source.HANDOFF;
             event = Event.HANDOFF_ACCEPTED;
         }
@@ -215,8 +247,9 @@ public final class TurretZero {
         if (c == null) {
             return;
         }
-        c.valid = state == State.VALID && haveLastRaw && checked;
+        c.valid = state == State.VALID && haveLastRaw && checked && !unproven;
         c.offsetCounts = offsetCounts;
+        c.untagged = untagged;
         c.lastRaw = lastRaw;
         c.writtenNs = nowNs;
     }
@@ -274,6 +307,9 @@ public final class TurretZero {
         if (encoderDead && Math.abs(raw - stuckRaw) >= mustTurnCounts) {
             encoderDead = false;
         }
+        if (unproven && (unprovenRaw - raw) / COUNTS_PER_RAD >= provedRad) {
+            unproven = false;
+        }
         watchEncoder(raw, commandPower, dtS);
         lastRaw = raw;
         haveLastRaw = true;
@@ -287,7 +323,9 @@ public final class TurretZero {
     }
 
     private void watchEncoder(long raw, double power, double dtS) {
-        boolean capped = state == State.VALID && !checked && power > 0.9 * mustTurnPower && power <= mustTurnPower + 1e-9;
+        // a push held to the cap toward a stop that may be right there: upward with an unchecked zero, down with a hand one
+        double toStop = unproven && power < 0.0 ? -power : !checked ? power : 0.0;
+        boolean capped = state == State.VALID && toStop > 0.9 * mustTurnPower && toStop <= mustTurnPower + 1e-9;
         double sign = capped || Math.abs(power) > mustTurnPower ? Math.signum(power) : 0.0;
         if (sign == 0.0 || sign != pushSign || Math.abs(raw - pushRaw) >= mustTurnCounts) {
             pushSign = sign;

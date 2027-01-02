@@ -55,8 +55,8 @@ public class FaultRangeTest {
             rig.loop();
         }
         assertFalse(rig.s().rangeLatched(SuperState.Mech.TURRET));
-        // a few degrees past the -200 deg stop it was zeroed on: the encoder slipped
-        rig.in.turret.rawCounts = -Math.round(8.0 * QbConfig.Turret.COUNTS_PER_DEG);
+        // a few degrees past the +200 deg stop it was zeroed on: the encoder slipped
+        rig.in.turret.rawCounts = Math.round(8.0 * QbConfig.Turret.COUNTS_PER_DEG);
         rig.loop();
         rig.loop();
         assertTrue(rig.s().rangeLatched(SuperState.Mech.TURRET));

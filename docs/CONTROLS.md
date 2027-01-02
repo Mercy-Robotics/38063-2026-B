@@ -23,7 +23,7 @@ only INIT controls.
 | RB | 1 | hold 1 s |  | AUTONOMOUS | Hold 1 s: mode AUTONOMOUS (only when Autonomy.ENABLED): the robot drives, collects, scores, and parks; a hard stick push takes over, sticks idle hands it back. |
 | D-pad up | 1 | press |  | Balls +1 | Ball count +1 (only when no fresh AUTO hand-off). |
 | D-pad down | 1 | press |  | Balls -1 | Ball count -1 (only when no fresh AUTO hand-off). |
-| RS press | 1 | hold 1 s |  | Zero confirm | Hold 1 s, hands off, turret on its ZERO stop: store the turret zero and arm the gyro zero (taken on the first still second). |
+| RS press | 1 | hold 1 s |  | Zero confirm | Lift down, turret on the LEFT stop, hands off, hold RS 1 s, read on the Driver Station that the zero is set. LEFT is counter-clockwise from above (+200). Also arms the gyro zero (taken on the first still second). |
 | LT | 1 | hold 1 s |  | FLOWER check | Hold 1 s: camera FLOWER check on or off (shown in INIT): off if any FLOWER pipe is yellow. Kept until the app restarts. |
 
 ### After PLAY
@@ -71,7 +71,7 @@ only INIT controls.
 | RT | 1 | press |  | Start pose | Next start pose: NONE, START PLACE. |
 | D-pad up | 1 | press |  | Balls +1 | Ball count +1 (only when no fresh AUTO hand-off). |
 | D-pad down | 1 | press |  | Balls -1 | Ball count -1 (only when no fresh AUTO hand-off). |
-| RS press | 1 | hold 1 s |  | Zero confirm | Hold 1 s, hands off, turret on its ZERO stop: store the turret zero and arm the gyro zero (taken on the first still second). |
+| RS press | 1 | hold 1 s |  | Zero confirm | Lift down, turret on the LEFT stop, hands off, hold RS 1 s, read on the Driver Station that the zero is set. LEFT is counter-clockwise from above (+200). Also arms the gyro zero (taken on the first still second). |
 | LT | 1 | hold 1 s |  | FLOWER check | Hold 1 s: camera FLOWER check on or off (shown in INIT): off if any FLOWER pipe is yellow. Kept until the app restarts. |
 
 ### After PLAY
@@ -109,7 +109,7 @@ only INIT controls.
 | D-pad left | 1 | press |  | RED | Alliance RED. |
 | D-pad right | 1 | press |  | BLUE | Alliance BLUE. |
 | Y | 1 | press |  | Options | Options page on or off (partner preset, task switches, PARK or HIDE end). |
-| RS press | 1 | hold 1 s |  | Zero confirm | Hold 1 s on the ZERO stop: store the turret zero; arms the gyro zero on the first still second. |
+| RS press | 1 | hold 1 s |  | Zero confirm | Lift down, turret on the LEFT stop, hands off, hold RS 1 s, read on the Driver Station that the zero is set. LEFT is counter-clockwise from above (+200). Without it AUTO does not shoot for about 20 s. |
 | X | 1 | hold 1 s |  | Route check | Hold 1 s: show the route's checker lines (WARN and ERROR). |
 | LS press | 1 | hold 1 s |  | Override | Hold 1 s: arm despite a failed PLACED check (logged with the offset). |
 | LT | 1 | hold 1 s |  | FLOWER check | Hold 1 s: camera FLOWER check on or off (shown in INIT): off if any FLOWER pipe is yellow. Kept until the app restarts. |

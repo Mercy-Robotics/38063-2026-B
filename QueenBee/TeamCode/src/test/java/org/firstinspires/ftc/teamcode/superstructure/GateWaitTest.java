@@ -182,9 +182,9 @@ public class GateWaitTest {
 
     /** The turret from its stop to the preset's angle, as fast as it can turn: a shot needs it on its target. */
     private static void turnTurretAhead(SuperRig r) {
-        long ahead = Math.round(-TurretZero.STOP_NEG_RAD * TurretZero.COUNTS_PER_RAD);
-        while (r.in.turret.rawCounts < ahead) {
-            r.in.turret.rawCounts = Math.min(ahead, r.in.turret.rawCounts + 50);
+        long ahead = Math.round(-TurretZero.STOP_POS_RAD * TurretZero.COUNTS_PER_RAD);
+        while (r.in.turret.rawCounts > ahead) {
+            r.in.turret.rawCounts = Math.max(ahead, r.in.turret.rawCounts - 50);
             ask(r, Goal.HOLD, false);
         }
     }

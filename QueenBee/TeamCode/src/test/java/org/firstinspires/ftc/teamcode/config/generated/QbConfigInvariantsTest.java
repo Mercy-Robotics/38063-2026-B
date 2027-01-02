@@ -31,6 +31,7 @@ public class QbConfigInvariantsTest {
         assertTrue(QbConfig.Turret.IDLE_TRACK_LIMIT_DEG < QbConfig.Turret.SOFT_LIMIT_DEG);
         assertTrue(QbConfig.Turret.SOFT_LIMIT_DEG < QbConfig.Turret.HARD_STOP_DEG);
         assertEquals(-QbConfig.Turret.HARD_STOP_DEG, QbConfig.Turret.ZERO_STOP_DEG, EPS);
+        assertEquals(QbConfig.Turret.HARD_STOP_DEG, QbConfig.Turret.START_STOP_DEG, EPS);
     }
 
     @Test

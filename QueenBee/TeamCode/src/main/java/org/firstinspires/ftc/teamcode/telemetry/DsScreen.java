@@ -304,10 +304,10 @@ public final class DsScreen {
         } else {
             sb.append(s.zero.name());
             if (s.zero == SuperState.Zero.UNCONFIRMED) {
-                sb.append(" (hold RS 1 s on the ZERO stop)");
+                sb.append(" (hold RS 1 s on the LEFT stop)");
             }
             if (in.keptTurretZero) {
-                sb.append(" (AUTO's kept. If on ZERO stop: STOP, INIT)");
+                sb.append(" (AUTO's kept. If on LEFT stop: STOP, INIT)");
             }
         }
         if (s != null && s.gatePhaseRad > 0.0) {

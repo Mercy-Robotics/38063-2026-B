@@ -24,6 +24,8 @@ public final class LocFrame {
     public boolean turretZeroValid;
     /** False: a re-home found the zero with nothing to check it. Its tags check it, and do not move the pose. */
     public boolean turretZeroChecked = true;
+    /** A hand zero no tag has been compared with: one tag's bearing judges it, and a good one loses no pose fix. */
+    public boolean turretZeroUntagged;
     /** The lift zero is known, so the camera height is known. */
     public boolean liftZeroKnown;
     /** The Expansion Hub link is lost: the lift encoder and the right and rear wall sensors with it. */

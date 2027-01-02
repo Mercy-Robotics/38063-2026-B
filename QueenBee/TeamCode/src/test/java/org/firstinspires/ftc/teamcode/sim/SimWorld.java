@@ -438,9 +438,22 @@ public final class SimWorld {
         hist[o + 6] = lift.posM;
     }
 
-    /** The team sets the turret on its ZERO stop before the INIT confirm; the plant otherwise starts at 0. */
+    /**
+     * The re-home's stop (-200), NOT where the team sets the turret: a robot that never gets a hand confirm finds its
+     * zero here at once. AutoConfirmSimTest covers the real start. The plant otherwise starts at 0.
+     */
     public void placeTurretAtZeroStop() {
         turret.placeAt(QbConfig.Turret.ZERO_STOP_RAD);
+    }
+
+    /** The turret left by hand at any angle. */
+    public void placeTurretAt(double deg) {
+        turret.placeAt(Math.toRadians(deg));
+    }
+
+    /** The team sets the turret on its start stop (+200) before the INIT confirm. */
+    public void placeTurretAtStartStop() {
+        turret.placeAt(QbConfig.Turret.START_STOP_RAD);
     }
 
     /** The sim clock, ns since the run began. */

@@ -11,7 +11,7 @@ import org.firstinspires.ftc.teamcode.superstructure.TurretZero;
 /**
  * Turret steps and sweeps on the match controller, so its graph and gains show on Kinetic's Mechanisms page (whose own
  * tests cannot run a CR-servo turret with a separate encoder). Robot on blocks. Before the first run, set the turret by
- * hand on the -200 deg stop and hold the right stick button for 1 s.
+ * hand on the +200 deg stop (LEFT) and hold the right stick button for 1 s.
  */
 @TeleOp(name = "QB Turret Tuning", group = "Queen Bee Tuning")
 public final class QbTurretTuning extends TuningOpMode {
@@ -61,6 +61,7 @@ public final class QbTurretTuning extends TuningOpMode {
     @Override
     void step() {
         program.update(in.gamepad, zero.valid() ? Math.toDegrees(zero.angleRad(in.turret.rawCounts)) : Double.NaN, tS);
+        turret.unproven = zero.unproven();
         if (program.active()) {
             turret.hold(Math.toRadians(program.targetDeg()));
         } else {
@@ -93,7 +94,7 @@ public final class QbTurretTuning extends TuningOpMode {
 
     @Override
     String status() {
-        return !zero.valid() ? "No zero: turret on the -200 deg stop, hold the right stick button 1 s"
+        return !zero.valid() ? "No zero: turret on the " + TurretZero.START_STOP + ", hold the right stick button 1 s"
                 : program.phase() + "  angle " + Math.round(turret.angleDeg()) + "  queued " + program.queuedDeg()
                 + "\nD-pad left or right: 30 deg step, Y: sweep, A: run it";
     }

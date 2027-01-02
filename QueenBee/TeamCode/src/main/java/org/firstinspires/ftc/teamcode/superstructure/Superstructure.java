@@ -275,11 +275,16 @@ public final class Superstructure implements SuperStep {
         if (rehome.event() == TurretRehome.Event.MISMATCH) {
             zero.invalidate();
             turretNow = Double.NaN;
+        } else if (zero.valid() && Math.abs(state.turretResidRad) > rehome.tagResidualRad) {
+            // INIT, where the re-home does not judge: the confirm was away from the stop
+            zero.invalidate();
+            turretNow = Double.NaN;
         } else if (zero.valid() && !Double.isNaN(state.turretResidRad)) {
             zero.confirmByTags();
             rehome.tagsAgree();
         }
         mech.turret.provenRad = zero.provenRad();
+        mech.turret.unproven = zero.unproven();
         publishZero(s);
         if (init && rawValid && zero.confirmRefused(raw)) {
             s.rumbleFlags |= SuperState.RUMBLE_TURRET_KEPT;

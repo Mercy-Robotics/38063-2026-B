@@ -8,6 +8,7 @@ import org.firstinspires.ftc.teamcode.auto.exec.AutoRequestSource;
 import org.firstinspires.ftc.teamcode.auto.exec.TaskExecution;
 import org.firstinspires.ftc.teamcode.auto.plan.Task;
 import org.firstinspires.ftc.teamcode.auto.plan.TaskScript;
+import org.firstinspires.ftc.teamcode.superstructure.SuperState;
 import org.firstinspires.ftc.teamcode.config.Topics;
 import org.firstinspires.ftc.teamcode.game.Alliance;
 import org.firstinspires.ftc.teamcode.game.FieldFrames;
@@ -19,6 +20,16 @@ import org.firstinspires.ftc.teamcode.math.Pose2;
  * route, so only its start shows.
  */
 public final class AutoDisplay {
+    /** The first line of AUTO's INIT screen: the hand confirm is the only quick turret zero AUTO has. */
+    public static String turretLine(SuperState sup) {
+        if (sup.zero == SuperState.Zero.INVALID) {
+            return "TURRET CONFIRM REFUSED: the tags or the encoder disagree. Turn it LEFT to its stop, hold RS again.";
+        }
+        return sup.zero == SuperState.Zero.VALID ? "Turret confirmed."
+                : "TURRET NOT CONFIRMED: turn it LEFT (counter-clockwise from above) to its stop, lift DOWN, hold RS 1 s."
+                + " Without it AUTO does not shoot for about 20 s.";
+    }
+
     private static final String ROUTE = "Auto";
 
     /** The route step of each script step; a step with no fixed pose keeps the one before it. */

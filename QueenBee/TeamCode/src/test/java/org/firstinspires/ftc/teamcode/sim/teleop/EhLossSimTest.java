@@ -74,7 +74,7 @@ public class EhLossSimTest {
             lastXy[0] = run.x();
             lastXy[1] = run.y();
             if (lostAt[0] != Long.MIN_VALUE || lost) {
-                // from the loss on: in INIT the turret rests on its ZERO stop
+                // from the loss on: in INIT the turret rests on its start stop
                 maxTurretDeg[0] = Math.max(maxTurretDeg[0], Math.abs(Math.toDegrees(run.balls.robot().turretRad())));
             }
             probesSeen[0] = run.probeLoops;

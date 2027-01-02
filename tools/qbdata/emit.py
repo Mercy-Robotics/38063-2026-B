@@ -77,8 +77,8 @@ CLASS_DOCS = {
              "MecanumMath, the sim, TuningCeilingsTest.",
     "Odometry": "Pinpoint and its two pods. Robot frame. Read by the Pinpoint setup and LOCALIZATION.",
     "Imu": "Control Hub IMU orientation. Read by the IMU setup.",
-    "Turret": "Turret: 176T MOD 0.8 ring, two continuous servos, hard stops at +/-200 deg (the -200 deg stop is the "
-              "ZERO stop). AXIS is in the ROBOT frame; every other point is in the TURRET frame. Read by Turret, "
+    "Turret": "Turret: 176T MOD 0.8 ring, two continuous servos, hard stops at +/-200 deg (set by hand on the +200 deg "
+              "stop to start; the -200 deg stop is the re-home's ZERO stop). AXIS is in the ROBOT frame; every other point is in the TURRET frame. Read by Turret, "
               "TurretZero, TurretRehome, RobotGeometry, ClearanceClamp.",
     "Shooter": "Shooter: flywheel, main shaft, floating top roller. Points: TURRET frame (x, z at lift 0). Read by the "
                "launch model and RobotGeometry.",
@@ -333,6 +333,7 @@ def invariants(values, ports, field):
          "I1: turret idle %r < soft %r < hard %r" % (v("turret.idleTrackLimit"), v("turret.softLimit"),
                                                      v("turret.hardStop")))
     need(v("turret.zeroStop") == -v("turret.hardStop"), "I1: zero stop %r != -hard stop" % v("turret.zeroStop"))
+    need(v("turret.startStop") == v("turret.hardStop"), "I1: start stop %r != +hard stop" % v("turret.startStop"))
     need(v("hood.stopLow") <= v("hood.softLow") < v("hood.softHigh") <= v("hood.stopHigh"), "I2: hood limits")
     need(0.0 <= v("lift.softLow") < v("lift.softHigh") <= v("lift.travel"), "I3: lift limits")
     need(abs(v("turret.ratio") - v("turret.ringTeeth") / v("turret.pinionTeeth")) < 1e-12, "I4: turret ratio")

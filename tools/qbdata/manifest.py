@@ -181,6 +181,7 @@ RECORDS = [
     C("turret.hardStop", "deg", "Turret.HARD_STOP", critical=True),
     C("turret.softLimit", "deg", "Turret.SOFT_LIMIT", critical=True),
     Dec("turret.zeroStop", "deg", "Turret.ZERO_STOP", "16", critical=True),
+    Dec("turret.startStop", "deg", "Turret.START_STOP", "start-left", critical=True),
     C("turret.idleTrackLimit", "deg", "Turret.IDLE_TRACK_LIMIT", critical=True),
     C("turret.encoderCountsPerRev", "count", "Turret.ENCODER_COUNTS_PER_REV", critical=True),
     D("turret.countsPerDeg", "count/deg", "Turret.", "counts_per_deg", ["turret.encoderCountsPerRev", "turret.ratio"],

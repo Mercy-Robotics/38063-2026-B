@@ -95,7 +95,7 @@ public class DsScreenTest {
         d.update(0.0);
         String text = d.text().toString();
         assertTrue(text, text.contains("Gyro: --"));
-        assertTrue(text, text.contains("Turret zero: UNCONFIRMED (hold RS 1 s on the ZERO stop)"));
+        assertTrue(text, text.contains("Turret zero: UNCONFIRMED (hold RS 1 s on the LEFT stop)"));
         assertTrue(text, text.contains("Surface: OK"));
         assertTrue(text, text.contains("Balls: 3"));
         assertTrue(text, text.contains("OFF: DISABLE_SHOVEL, DISABLE_FORCED_PARK"));
@@ -154,7 +154,7 @@ public class DsScreenTest {
         sup.zero.acceptHandoff(c, 0, 0);
         sup.zero.confirmAtStop(0);
         String text = show(d, r);
-        has(text, "AUTO's kept. If on ZERO stop: STOP, INIT");
+        has(text, "AUTO's kept. If on LEFT stop: STOP, INIT");
         assertFalse(text, text.contains("NO ALLIANCE PICKED"));
     }
 

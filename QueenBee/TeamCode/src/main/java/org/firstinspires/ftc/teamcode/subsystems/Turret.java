@@ -53,6 +53,8 @@ public final class Turret {
     public static final double UNPROVEN_POWER = 0.2;
     /** {@code TurretZero.provenRad}. */
     public double provenRad = Double.POSITIVE_INFINITY;
+    /** {@code TurretZero.unproven}: the re-home's cap both ways. */
+    public boolean unproven;
 
     private static final String[] NAMES = {"Turret.KP", "Turret.KD", "Turret.KS", "Turret.KV_V_PER_DEG_S",
             "Turret.FREE_DEG_PER_S"};
@@ -239,6 +241,9 @@ public final class Turret {
             return 0.0;
         }
         double cap = Math.min(maxPower, lim / freeDegPerS);
+        if (unproven) {
+            cap = Math.min(cap, UNPROVEN_POWER);
+        }
         return clamp(power, cap);
     }
 

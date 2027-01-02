@@ -332,8 +332,9 @@ public final class Bindings {
         add(t, o, i, ALL, Control.DPAD_DOWN, Pad.ONE, Kind.PRESS, Job.COUNT_DOWN, "Balls -1",
                 "Ball count -1 (only when no fresh AUTO hand-off).");
         add(t, o, i, ALL, Control.RIGHT_STICK_BUTTON, Pad.ONE, Kind.HOLD_1S, Job.INIT_CONFIRM, "Zero confirm",
-                "Hold 1 s, hands off, turret on its ZERO stop: store the turret zero and arm the gyro zero (taken on"
-                        + " the first still second).");
+                "Lift down, turret on the LEFT stop, hands off, hold RS 1 s, read on the Driver Station that the zero"
+                        + " is set. LEFT is counter-clockwise from above (+200). Also arms the gyro zero (taken on the first"
+                        + " still second).");
         flowerCheck(t, o);
     }
 
@@ -361,7 +362,9 @@ public final class Bindings {
         add(t, o, i, ALL, Control.Y, Pad.ONE, Kind.PRESS, Job.OPTIONS_PAGE, "Options",
                 "Options page on or off (partner preset, task switches, PARK or HIDE end).");
         add(t, o, i, ALL, Control.RIGHT_STICK_BUTTON, Pad.ONE, Kind.HOLD_1S, Job.INIT_CONFIRM, "Zero confirm",
-                "Hold 1 s on the ZERO stop: store the turret zero; arms the gyro zero on the first still second.");
+                "Lift down, turret on the LEFT stop, hands off, hold RS 1 s, read on the Driver Station that the zero"
+                        + " is set. LEFT is counter-clockwise from above (+200). Without it AUTO does not shoot for about"
+                        + " 20 s.");
         add(t, o, i, ALL, Control.X, Pad.ONE, Kind.HOLD_1S, Job.CHECKER_LINES, "Route check",
                 "Hold 1 s: show the route's checker lines (WARN and ERROR).");
         add(t, o, i, ALL, Control.LEFT_STICK_BUTTON, Pad.ONE, Kind.HOLD_1S, Job.PLACED_OVERRIDE, "Override",
@@ -550,6 +553,19 @@ public final class Bindings {
                 f |= now >= need && (before < need || edges[p][c].pressed());
             }
             return f;
+        }
+
+        /** A stick within this of center is not a hand on it. */
+        public static final double HANDS_OFF_STICK = 0.1;
+
+        /**
+         * The turret's hand confirm, the same in every OpMode that lists it: the timed hold, with the sticks centered
+         * and no other button of gamepad 1 down.
+         */
+        public boolean zeroConfirm() {
+            return fired(Job.INIT_CONFIRM) && Math.abs(last.leftX[0]) < HANDS_OFF_STICK
+                    && Math.abs(last.leftY[0]) < HANDS_OFF_STICK && Math.abs(last.rightX[0]) < HANDS_OFF_STICK
+                    && Math.abs(last.rightY[0]) < HANDS_OFF_STICK && !anyDown(0, Control.RIGHT_STICK_BUTTON);
         }
 
         public boolean connected(int pad) {

@@ -526,7 +526,8 @@ public final class Robot {
             if (teleop != null && teleop.intent().startChoice().seeds()) {
                 StartChoice.startPlace(teleop.intent().alliance(), seedPose);
                 seedPose(seedPose[0], seedPose[1], seedPose[2]);
-            } else {
+            } else if (teleop != null) {
+                // AUTO's start seed arms the gyro zero, and a confirm here would drop that seed
                 loc.initConfirm();
             }
         }
@@ -639,6 +640,7 @@ public final class Robot {
         }
         if (superstructure != null) {
             loc.setTurretZeroChecked(superstructure.zero.checked());
+            loc.setTurretZeroUntagged(superstructure.zero.untagged());
         }
         if (sup != SuperStep.NONE) {
             SuperState s = state.sup;

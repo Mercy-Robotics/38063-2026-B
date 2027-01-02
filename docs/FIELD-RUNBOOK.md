@@ -13,6 +13,11 @@ What still has to be done on the robot and the field. Enter each result, then ru
 
 ## Before every match
 
+- In QB Auto INIT, and in a TeleOp INIT whenever the screen asks: Lift down, turret on the LEFT stop, hands off, hold
+  RS 1 s, read on the Driver Station that the zero is set. LEFT is counter-clockwise seen from above. In QB Auto the
+  first line changes from `TURRET NOT CONFIRMED` to `Turret confirmed.` Push the turret against the LEFT stop before you hold RS. The tags catch a confirm away from the stop only when
+  the camera sees one (`TURRET CONFIRM REFUSED`). With no tag in view nothing catches it: the zero is then wrong and
+  the turret may never score. Forgotten, AUTO does not shoot for about 20 s.
 - FLOWER pipe color: all green, leave the camera FLOWER check on. Any yellow pipe, hold LT for 1 s in INIT (QB Auto or
   either TeleOp) until the screen shows `FLOWER camera check: OFF`. The choice carries from AUTO into TELEOP. It goes back to on
   when the robot restarts, so read that line in every INIT.

@@ -548,7 +548,7 @@ public class SuperstructureRegressionTest {
         r.req.mode = TeleOpMode.MANUAL;
         long start = Math.round(HELD_OFFSET + Math.toRadians(-60.0) * TurretZero.COUNTS_PER_RAD);
         double low = HELD_OFFSET + lowRad * TurretZero.COUNTS_PER_RAD;
-        r.sup.zero.confirmAtStop(0);
+        r.sup.zero.confirmAtStop(Math.round(HELD_OFFSET + TurretZero.STOP_POS_RAD * TurretZero.COUNTS_PER_RAD));
         r.sup.zero.update(start, true, 0.0, 0.0, 1.0);
         r.in.turret.rawCounts = start;
         boolean dead = false;
@@ -794,6 +794,7 @@ public class SuperstructureRegressionTest {
         r.req.initConfirm = true;
         r.loop();
         r.req.initConfirm = false;
+        r.sup.zero.confirmByTags(); // a proven zero: an unproven one never gets past the cap
         r.in.match.phase = MatchInputs.Phase.RUNNING;
         r.in.match.started = true;
         r.req.mode = TeleOpMode.MANUAL;

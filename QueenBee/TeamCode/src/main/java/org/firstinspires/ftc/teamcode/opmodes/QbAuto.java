@@ -123,6 +123,7 @@ public class QbAuto extends OpMode {
         private void show() {
             beginScreen();
             if (phase() == MatchInputs.Phase.INIT) {
+                op.telemetry.addLine(AutoDisplay.turretLine(robot.state().sup));
                 op.telemetry.addLine("Alliance " + alliance + " (X blue, B red)");
                 op.telemetry.addLine(source.choiceTitle() + " (D-pad up/down)");
                 healthLines();

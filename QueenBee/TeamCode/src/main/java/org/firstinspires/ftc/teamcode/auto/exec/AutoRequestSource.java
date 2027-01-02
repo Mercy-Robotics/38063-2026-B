@@ -28,6 +28,7 @@ import org.firstinspires.ftc.teamcode.superstructure.RequestSource;
 import org.firstinspires.ftc.teamcode.superstructure.Requests;
 import org.firstinspires.ftc.teamcode.superstructure.SuperState;
 import org.firstinspires.ftc.teamcode.superstructure.Superstructure;
+import org.firstinspires.ftc.teamcode.teleop.TeleOpMode;
 import org.firstinspires.ftc.teamcode.world.WorldStep;
 
 import java.util.List;
@@ -58,6 +59,7 @@ public final class AutoRequestSource implements RequestSource {
     private final AutoLog log = new AutoLog();
     private final AutoLog.TaskStatus taskLog = new AutoLog.TaskStatus();
 
+    private final Bindings.Reader reader = new Bindings.Reader(Bindings.OpMode.QB_AUTO);
     private int choice;
     private int appliedChoice = -1;
     private int lastButtons;
@@ -136,6 +138,8 @@ public final class AutoRequestSource implements RequestSource {
         out.setDefault(sup.heldCount > 0 || !sup.countKnown ? Goal.HOLD : Goal.IDLE);
         if (phase == MatchInputs.Phase.INIT) {
             initLoop(in, ctx.tS);
+            reader.update(in.gamepad, Bindings.Phase.INIT, TeleOpMode.AUTO_SCORE, ctx.tS);
+            out.initConfirm = reader.zeroConfirm();
         }
         if (running && !started) {
             started = true;

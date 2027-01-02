@@ -11,7 +11,7 @@ public class TurretZeroTest {
     private static final long NS = 1_000_000_000L;
 
     @Test
-    public void theConfirmPutsTheRawReadingOnTheNegativeStop() {
+    public void theConfirmPutsTheRawReadingOnTheStartStop() {
         TurretZero z = new TurretZero();
         assertFalse(z.valid());
         assertTrue(Double.isNaN(z.angleRad(0)));
@@ -19,9 +19,38 @@ public class TurretZeroTest {
         assertTrue(z.valid());
         assertEquals(TurretZero.Source.HAND_AT_STOP, z.source());
         assertEquals(TurretZero.Event.CONFIRMED, z.event());
-        assertEquals(TurretZero.STOP_NEG_RAD, z.angleRad(500), 1e-9);
-        assertEquals(TurretZero.STOP_NEG_RAD + 1.0, z.angleRad(500 + Math.round(CPR)), 1e-3);
+        assertEquals(TurretZero.STOP_POS_RAD, z.angleRad(500), 1e-9);
+        assertEquals(TurretZero.STOP_POS_RAD + 1.0, z.angleRad(500 + Math.round(CPR)), 1e-3);
+        assertEquals(Math.toRadians(200.0), TurretZero.STOP_POS_RAD, 1e-9);
         assertEquals(Math.toRadians(-200.0), TurretZero.STOP_NEG_RAD, 1e-9);
+    }
+
+    /** The hand sets the +200 stop and the re-home the -200 stop: one turret, so both give one zero, not 400 deg apart. */
+    @Test
+    public void theHandStartAndTheReHomeGiveOneZero() {
+        TurretZero z = new TurretZero();
+        z.confirmAtStop(500);
+        double hand = z.offsetCounts();
+        long other = 500 - Math.round(Math.toRadians(400.0) * CPR);
+        assertEquals(TurretZero.STOP_NEG_RAD, z.angleRad(other), 1e-3);
+        z.setFromRehome(other);
+        assertEquals(TurretZero.STOP_NEG_RAD, z.angleRad(other), 1e-9);
+        assertEquals(hand, z.offsetCounts(), 1.0);
+        assertEquals(TurretZero.STOP_POS_RAD, z.angleRad(500), 1e-3);
+    }
+
+    /** With AUTO's zero, a confirm counts only within 15 deg of the start stop: 20 deg short or the other stop is kept out. */
+    @Test
+    public void aConfirmOnTheWrongSideOrTwentyDegreesOffIsRefused() {
+        for (double deg : new double[] {180.0, -200.0, 10.0, 190.0}) {
+            TurretZero.Carry c = new TurretZero.Carry();
+            c.valid = true;
+            c.lastRaw = 700;
+            c.offsetCounts = 700 - Math.toRadians(deg) * CPR;
+            TurretZero z = new TurretZero();
+            z.acceptHandoff(c, 700, 0);
+            assertEquals("at " + deg, deg != 190.0, z.confirmRefused(700));
+        }
     }
 
     @Test
@@ -37,11 +66,11 @@ public class TurretZeroTest {
         assertEquals(Math.toRadians(60.0), z.angleRad(700), 1e-9);
         assertEquals(TurretZero.Source.HANDOFF, z.source());
         // turned onto the stop, the confirm counts again
-        long atStop = Math.round(c.offsetCounts + TurretZero.STOP_NEG_RAD * CPR) + 5;
+        long atStop = Math.round(c.offsetCounts + TurretZero.STOP_POS_RAD * CPR) + 5;
         z.update(atStop, true, 0.0, 0.0, 10.0);
         z.confirmAtStop(atStop);
         assertEquals(TurretZero.Source.HAND_AT_STOP, z.source());
-        assertEquals(TurretZero.STOP_NEG_RAD, z.angleRad(atStop), 1e-9);
+        assertEquals(TurretZero.STOP_POS_RAD, z.angleRad(atStop), 1e-9);
     }
 
     @Test
@@ -146,6 +175,27 @@ public class TurretZeroTest {
         assertEquals("friction", -1, loopsToLose(0.1));
     }
 
+    /** A turret left on the other stop cannot turn down from a hand zero: the re-home's power finds that. */
+    @Test
+    public void aHandZeroIsHeldToTheCapUntilTheTurretHasTurnedAway() {
+        TurretZero z = new TurretZero();
+        z.confirmAtStop(1000);
+        assertTrue(z.unproven());
+        for (int k = 0; k < 100 && z.valid(); k++) {
+            z.update(1000, true, 0.0, -0.2, 0.02);
+        }
+        assertFalse("stalled at the cap", z.valid());
+        z = new TurretZero();
+        z.confirmAtStop(1000);
+        long raw = 1000;
+        for (int k = 0; k < 20; k++) {
+            raw -= Math.round(Math.toRadians(0.5) * CPR);
+            z.update(raw, true, -0.4, -0.2, 0.02);
+        }
+        assertTrue(z.valid());
+        assertFalse(z.unproven());
+    }
+
     @Test
     public void countsThatMoveAfterwardProveTheEncoder() {
         TurretZero z = new TurretZero();
@@ -155,7 +205,7 @@ public class TurretZeroTest {
             z.update(1000, true, 0.0, 0.5, 0.02);
         }
         assertTrue(z.encoderDead());
-        assertEquals(TurretZero.STOP_NEG_RAD, z.oldAngleRad(1000), 1e-9);
+        assertEquals(TurretZero.STOP_POS_RAD, z.oldAngleRad(1000), 1e-9);
         z.update(9000, true, 0.0, 0.0, 0.02);
         assertTrue("a jump is no motion", z.encoderDead());
         for (int k = 1; k <= 4; k++) {
@@ -218,6 +268,7 @@ public class TurretZeroTest {
     public void theHandoffIsAcceptedWhenTheRawCountStillMatches() {
         TurretZero a = new TurretZero();
         a.confirmAtStop(700);
+        a.confirmByTags(); // a zero the turret has borne out
         a.update(1000, true, 0.0, 0.0, 0.02);
         TurretZero.Carry c = new TurretZero.Carry();
         a.writeCarry(c, 10 * NS);
@@ -233,6 +284,7 @@ public class TurretZeroTest {
     public void aResetEncoderAtTheHandoffIsRejected() {
         TurretZero a = new TurretZero();
         a.confirmAtStop(700);
+        a.confirmByTags(); // a zero the turret has borne out
         a.update(1000, true, 0.0, 0.0, 0.02);
         TurretZero.Carry c = new TurretZero.Carry();
         a.writeCarry(c, 10 * NS);
@@ -246,6 +298,7 @@ public class TurretZeroTest {
     public void aMovedTurretOrAnOldOrMissingHandoffIsRejected() {
         TurretZero a = new TurretZero();
         a.confirmAtStop(700);
+        a.confirmByTags();
         TurretZero.Carry c = new TurretZero.Carry();
         a.writeCarry(c, 10 * NS);
         TurretZero b = new TurretZero();
@@ -262,6 +315,26 @@ public class TurretZeroTest {
         c.clear();
         b.acceptHandoff(c, 700, 11 * NS);
         assertFalse(b.valid());
+    }
+
+    @Test
+    public void aHandZeroThatNeverMovedIsNotCarriedAndOneNoTagSawIsStillUntaggedInTeleOp() {
+        TurretZero a = new TurretZero();
+        a.confirmAtStop(700);
+        a.update(700, true, 0.0, 0.0, 0.02);
+        TurretZero.Carry c = new TurretZero.Carry();
+        a.writeCarry(c, 10 * NS);
+        assertFalse(c.valid);
+        for (long raw = 700; raw >= 700 - (long) (0.2 * CPR); raw -= 5) {
+            a.update(raw, true, 0.0, -0.2, 0.02);
+        }
+        a.writeCarry(c, 10 * NS);
+        assertTrue(c.valid);
+        TurretZero b = new TurretZero();
+        b.acceptHandoff(c, c.lastRaw, 11 * NS);
+        assertTrue(b.valid() && b.untagged());
+        b.confirmByTags();
+        assertFalse(b.untagged());
     }
 
     @Test
