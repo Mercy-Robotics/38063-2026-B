@@ -90,6 +90,10 @@ This table starts at version 30730ead. If the robot ran an older version, or you
 | 9 | QB Turret Tuning | Turret on the -200 deg stop, hold the right stick button 1 s, turn by hand to mid-travel. The turret has no power until A starts a move. Hands off and out of its reach, then D-pad and A for one 30 deg step, then Y and A for the sweep | Right way, within 2 deg, never touches a stop. Hands and objects stay off the turret: if something holds it, press STOP and zero it again in INIT. Measure the full-power speed and set `Turret.FREE_DEG_PER_S` (the code assumes 507 deg/s, which makes the turret slower than it may need to be) |
 | 10 | Device Tester | Lift: full travel by hand at power 0, then hands off and out of its reach, and taps at 0.15 or less from mid-travel | About 721 counts in 150 mm, rising going up. Moves the commanded way |
 
+**After STOP, then INIT:** check the alliance and the position before START. A new INIT forgets things: QB Auto goes back
+to RED and to the planner, and a TeleOp loses the ball count, the lift zero, the turret zero that AUTO handed over, and
+any HIVE state from AUTO. Enter and confirm them again.
+
 **Empty robot: press D-pad down in INIT until it shows `Balls: 0`.** The flywheel also starts when one ball is counted.
 Glasses on, nobody behind the robot, nobody reaches in before STOP and a still flywheel. In a TeleOp, press STOP within
 1:30 of START, or set `Pit.DISABLE_FORCED_PARK` to true before INIT, and back to false before step 31. A value set only
