@@ -130,6 +130,9 @@ public final class Superstructure implements SuperStep {
     private boolean stopAll;
     /** The clearance guard held the shovel back last loop. */
     private boolean shovelBlocked;
+    /** Since when the shovel being out has kept a raised lift from moving; NaN while it does not. */
+    private double liftHeldSinceS = Double.NaN;
+    private static final double LIFT_HELD_LIMIT_S = 3.0;
     private double loopTS;
 
     public Superstructure(KineticPort port) {
@@ -172,6 +175,7 @@ public final class Superstructure implements SuperStep {
         dipShotPending = false;
         carryTried = false;
         shovelBlocked = false;
+        liftHeldSinceS = Double.NaN;
         wheelOverride = Double.NaN;
         closeWaitSinceS = Double.NaN;
         gateRetries = 0;
@@ -710,11 +714,17 @@ public final class Superstructure implements SuperStep {
         l.fresh = !stale && in.lift.connected;
         Refusal r = interlocks.liftMove(facts);
         // a bail that fell waits for the lift zero, so the zero cannot wait for the bail: down is toward clearance
-        boolean shovelWaits = r == Refusal.LIFT_SHOVEL_OUT && !lift.zeroValid() && shovelBlocked && !shovel.docked();
+        // A raised lift and a shovel out can each wait for the other (a pull dropped as the lift starts up): the lift
+        // gives, downward only and still through the clearance map at the shovel's measured pose. The time limit covers
+        // any order of events that leaves the guard silent.
+        boolean held = r == Refusal.LIFT_SHOVEL_OUT && !(lift.zeroValid() && lift.down());
+        liftHeldSinceS = !held ? Double.NaN : Double.isNaN(liftHeldSinceS) ? t : liftHeldSinceS;
+        boolean shovelWaits = r == Refusal.LIFT_SHOVEL_OUT && (shovelBlocked && !shovel.docked()
+                || lift.zeroValid() && t - liftHeldSinceS >= LIFT_HELD_LIMIT_S);
         l.shovelClear = (r == Refusal.NONE || shovelWaits) && !fire.feeding();
         l.upHold = req.liftUpHold && g == Goal.MANUAL;
         l.robotSpeedMps = StrictMath.hypot(state.vxMPerS, state.vyMPerS);
-        l.forceDown = g == Goal.FLOWER || req.forcedParkActive() || g == Goal.PARK;
+        l.forceDown = shovelWaits || g == Goal.FLOWER || req.forcedParkActive() || g == Goal.PARK;
         l.rezeroAsked = eh.rezeroLift();
         l.disabled = degraded.disableLift || liftRange.latched() || liftJam.faulted();
         if (req.liftUpHold && r != Refusal.NONE) {

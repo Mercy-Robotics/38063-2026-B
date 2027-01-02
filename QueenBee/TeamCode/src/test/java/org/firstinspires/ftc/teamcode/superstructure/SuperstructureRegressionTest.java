@@ -562,6 +562,67 @@ public class SuperstructureRegressionTest {
         return r;
     }
 
+    /**
+     * A FLOWER pull is dropped for a lift ask at several points of the swing, as the lift starts up. The lift waits for the
+     * shovel and the shovel for the lift: one of them has to give, or both stay out for the rest of the match.
+     */
+    @Test
+    public void aPullDroppedAsTheLiftStartsUpDoesNotLockTheLiftAndShovel() {
+        TuningSnapshot saved = TuningSnapshot.take();
+        try {
+            QbTuning.Shovel.STOW_SERVO_POS = 0.93;
+            QbTuning.Shovel.FB_V_AT_STOW = 0.5;
+            QbTuning.Shovel.FB_V_AT_INSERT = 2.5;
+            TuningShadow.bump();
+            StringBuilder bad = new StringBuilder();
+            double highest = 0.0;
+            for (int abortAt : new int[] {1, 2, 3, 4, 5, 6, 8, 10, 14, 20}) {
+                for (int upLoops : new int[] {1, 3, 8, 20}) {
+                    SuperRig r = new SuperRig();
+                    Shovel map = r.sup.shovel.shovel;
+                    r.startTeleOp();
+                    r.sup.dock.atFlowerTarget = true;
+                    r.sup.dock.beyondDockM = 0.3;
+                    r.req.sweepClearByDriver = true;
+                    double servoDeg = map.servoDegFor(179.0);
+                    int sweeping = 0;
+                    int up = 0;
+                    for (int k = 0; k < 500; k++) {
+                        boolean pulling = sweeping <= abortAt;
+                        boolean lifting = !pulling && up < upLoops;
+                        r.req.ask(pulling ? Goal.FLOWER : Goal.MANUAL, Requests.Source.DRIVER);
+                        r.req.shovel = pulling ? Requests.ShovelAsk.FLOWER_PULL : Requests.ShovelAsk.NONE;
+                        r.req.liftUpHold = lifting;
+                        up += lifting ? 1 : 0;
+                        r.in.shovel.feedbackV[0] = 0.5 + servoDeg / map.insertServoDeg() * 2.0;
+                        r.loop();
+                        sweeping += r.s().shovel == SuperState.Shovel.SWEEP_OUT ? 1 : 0;
+                        if (r.out.shovel.commanded && r.out.shovel.pwmEnabled) {
+                            double want = (r.out.shovel.positionCmd - map.stowServoPos) * map.servoDegPerUnit / map.servoSign;
+                            servoDeg += Math.max(-6.0, Math.min(6.0, want - servoDeg));
+                        }
+                        long move = Math.round(r.out.lift.power * 20.0);
+                        move = Math.max(move, -r.in.lift.rawCounts); // the floor
+                        r.in.lift.rawCounts += move;
+                        r.in.lift.rawCountsPerS = move / SuperRig.DT;
+                        r.in.turret.rawCounts += Math.round(r.out.turret.power * 300.0);
+                        highest = Math.max(highest, r.s().liftM);
+                    }
+                    assertTrue("the pull never swung", sweeping > 0);
+                    if (r.s().lift != SuperState.Lift.DOWN || r.s().shovelPose != ShovelPose.STOW || r.sup.shovel.faulted()) {
+                        bad.append("abort " + abortAt + ", up " + upLoops + ": lift " + r.s().lift + " " + r.s().liftM
+                                + ", shovel " + r.s().shovel + "/" + r.s().shovelPose + "; ");
+                    }
+                }
+            }
+            assertTrue("the lift never started up: " + highest, highest > 0.002);
+            assertTrue(bad.toString(), bad.length() == 0);
+        } finally {
+            saved.restore();
+            TuningShadow.bump();
+        }
+    }
+
     /** The encoder cable comes off while the turret turns: the count freezes, and the error never shrinks. */
     @Test
     public void anUnpluggedTurretEncoderCutsThePowerForGood() {
