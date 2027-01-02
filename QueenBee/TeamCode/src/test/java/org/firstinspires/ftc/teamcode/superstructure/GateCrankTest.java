@@ -184,6 +184,20 @@ public class GateCrankTest {
         assertFalse("a crank left half-turned is not closed", g.closed());
     }
 
+    /** Before the release point the ball is still at the finger, whatever S2 shows: turning on would let it go. */
+    @Test
+    public void aTurnHaltedBeforeTheReleaseIsNotTurnedHome() {
+        GateCrank g = new GateCrank();
+        g.feed(0.0, false);
+        run(g, 0.0, 1.0, 0.1, false); // the phase is known
+        assertTrue(g.feed(1.0, false));
+        run(g, 1.0, 1.06, Double.NaN, true);
+        g.halt();
+        assertTrue(g.phaseKnown() && g.phase() < g.releasePhase);
+        assertFalse(g.close(1.1));
+        assertEquals(GateCrank.State.IDLE, g.state());
+    }
+
     @Test
     public void haltStopsTheFeed() {
         GateCrank g = new GateCrank();

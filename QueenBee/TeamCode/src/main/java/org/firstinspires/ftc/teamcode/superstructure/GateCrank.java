@@ -160,10 +160,10 @@ public final class GateCrank {
 
     /**
      * Turns a halted finger slowly home, with no ball at the gate and no retry or fault after it; false when nobody knows
-     * where the finger is.
+     * where the finger is, or when it halted before the release point: a ball that S2 does not show may still be there.
      */
     public boolean close(double tS) {
-        if (state != State.IDLE || !phaseKnown || closed()) {
+        if (state != State.IDLE || !phaseKnown || closed() || phase < releasePhase - 1e-9 && !ranPast()) {
             return false;
         }
         closing = true;
