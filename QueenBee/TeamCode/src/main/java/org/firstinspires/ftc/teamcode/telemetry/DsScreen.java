@@ -126,6 +126,15 @@ public final class DsScreen {
         alert = a;
     }
 
+    /** What is wrong with the lift's zero; null when nothing is, or without the machines. */
+    public static String liftLine(Superstructure m) {
+        if (m == null) {
+            return null;
+        }
+        return m.lift.noCounts() ? "LIFT zero refused: no encoder counts, check cable"
+                : m.lift.provisional() ? "LIFT zero not checked: bail not at STOW, no raise" : null;
+    }
+
     /** Fills {@link #in()}, then rebuilds the text when due. Returns true when it did. */
     public boolean update(TeleOpProgram p, Inputs inputs, RobotState s, LoopContext ctx) {
         DriverIntent intent = p.intent();
@@ -152,8 +161,7 @@ public final class DsScreen {
         d.endgame = line.length() > 0 ? line : null;
         // the lift line stays until a re-zero, so it yields to every alert and to the park line
         d.alert = ref != Assists.Refusal.NONE ? ref.alert
-                : alert == null && d.endgame == null && machines != null && machines.lift.noCounts()
-                ? "LIFT zero refused: no encoder counts, check cable" : alert;
+                : alert == null && d.endgame == null && liftLine(machines) != null ? liftLine(machines) : alert;
         d.allianceChosen = allianceFromAuto || intent.allianceSet();
         d.keptTurretZero = machines != null && machines.zero.keptCarry();
         d.forcedPark = !intent.forcedPark().disabled();

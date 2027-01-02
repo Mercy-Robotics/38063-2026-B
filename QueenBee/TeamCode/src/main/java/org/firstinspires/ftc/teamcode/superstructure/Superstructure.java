@@ -316,7 +316,7 @@ public final class Superstructure implements SuperStep {
         boolean jamClearing = intakeJam.bursting() || indexerJam.bursting();
 
         boolean hoodValid = mech.shooter.hoodFeedbackValid();
-        double liftNow = lift.zeroValid() && !stale && in.lift.connected ? lift.heightM() : Double.NaN;
+        double liftNow = lift.zeroValid() && !lift.provisional() && !stale && in.lift.connected ? lift.heightM() : Double.NaN;
         updateRanges(s, turretNow, liftNow, hoodValid);
 
         int limit = s.limitCount();
@@ -386,7 +386,8 @@ public final class Superstructure implements SuperStep {
         double liftCmd = setLift(turretNow, liftNow, hoodValid);
         setHoodAndWheel(s, g, turretNow, liftNow, liftCmd, hoodValid);
         if (!shovelArgs.stopped) { // the guard's none() would cancel the freeze
-            guardShovel(liftNow, liftCmd, turretNow, hoodValid);
+            // a provisional lift zero serves the guard only, so that the bail may be stowed
+            guardShovel(lift.provisional() ? lift.heightM() : liftNow, liftCmd, turretNow, hoodValid);
         }
         wheelSlow = in.shooter.connected && !stale && flywheelJam.clear() != JamWatch.Clear.FAULT
                 && Math.abs(mech.shooter.wheelRadPerS()) <= CLOSE_WHEEL_RAD_PER_S
@@ -394,7 +395,7 @@ public final class Superstructure implements SuperStep {
         setRollers(s, g, t);
         mech.turretZeroValid = zero.valid();
         mech.turretOffsetCounts = zero.offsetCounts();
-        mech.liftZeroValid = lift.zeroValid();
+        mech.liftZeroValid = lift.zeroValid() && !lift.provisional();
         mech.liftZeroCounts = lift.zeroCounts();
 
         publishFlags(s, g, limit);
@@ -481,7 +482,7 @@ public final class Superstructure implements SuperStep {
                 || zero.valid() && !gate.closed() || fire.feeding(); // a lost zero stops the turn that would close the gate
         // VERIFY SHOVEL-v2
         r.shovelSafe = (shovel.pose() == ShovelPose.STOW || shovel.pose() == ShovelPose.GATE) && !shovel.docked();
-        r.liftInSweepBand = lift.zeroValid() && lift.down();
+        r.liftInSweepBand = lift.zeroValid() && !lift.provisional() && lift.down();
         r.g403 = rules.g403();
         r.afterEnd = rules.g404() && rules.stopAll();
     }
@@ -515,7 +516,8 @@ public final class Superstructure implements SuperStep {
                 false);
         double liftFree = QbConfig.Lift.FREE_SPEED_MPS * QbConfig.Lift.COUNTS_PER_M;
         // only a commanded move can be slow: holding or resting is not a jam
-        boolean liftMoving = lift.state() == SuperState.Lift.MOVING || lift.state() == SuperState.Lift.REZERO;
+        boolean liftMoving = lift.state() == SuperState.Lift.MOVING
+                || lift.state() == SuperState.Lift.REZERO && !lift.timedPush();
         liftJam.update(t, lastLiftCmd, liftMoving ? Math.abs(lastLiftCmd) * liftFree : 0.0,
                 Math.abs(in.lift.rawCountsPerS), in.lift.overCurrent, v, stale || !in.lift.connected, false);
         double target = mech.shooter.targetRadPerS();
@@ -728,6 +730,8 @@ public final class Superstructure implements SuperStep {
         l.shovelClear = (r == Refusal.NONE || shovelWaits) && !fire.feeding();
         l.upHold = req.liftUpHold && g == Goal.MANUAL;
         l.robotSpeedMps = StrictMath.hypot(state.vxMPerS, state.vyMPerS);
+        l.shovelOut = r == Refusal.LIFT_SHOVEL_OUT;
+        l.bailStowed = shovel.pose() == ShovelPose.STOW;
         l.forceDown = shovelWaits || g == Goal.FLOWER || req.forcedParkActive() || g == Goal.PARK;
         l.rezeroAsked = eh.rezeroLift();
         l.disabled = degraded.disableLift || liftRange.latched() || liftJam.faulted();
@@ -740,8 +744,8 @@ public final class Superstructure implements SuperStep {
         ShovelMachine.In x = shovelArgs;
         x.tS = t;
         x.started = started;
-        x.pullAsked = g == Goal.FLOWER && req.shovel != Requests.ShovelAsk.NONE;
-        x.collectAsked = g == Goal.COLLECT;
+        x.pullAsked = g == Goal.FLOWER && req.shovel != Requests.ShovelAsk.NONE && !lift.provisional();
+        x.collectAsked = g == Goal.COLLECT && !lift.provisional();
         x.reverseAsked = g == Goal.EJECT_ROLLER || g == Goal.GENTLE_REVERSE;
         x.held = limit;
         x.ballsAboard = limit > 0;

@@ -10,6 +10,10 @@ import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
  * <li>Zero: the INIT confirm takes it on the bottom stop. Otherwise REZERO, only after START, pushes down gently until
  * the lift is still. An unplugged encoder is always still, so a REZERO that saw no counts first pushes up until the
  * count moves, then down again; with no counts the zero is refused.</li>
+ * <li>With the shovel out that push would pass the 5 mm the shovel allows (ClearanceMap CI-1). A REZERO with no counts
+ * then only pushes down, longer than the whole travel takes, and holds that as a provisional zero, good for one thing:
+ * the bail may be stowed. With the bail at STOW the REZERO above runs and makes the zero final or drops it. Known
+ * limit: a lift jammed part way up reads as down.</li>
  * <li>The lift moves only with the shovel at STOW or GATE. A REZERO also runs while the shovel waits for the lift.
  * </li>
  * <li>It stays down except for the MANUAL raise hold from a nearly still robot.</li>
@@ -41,6 +45,9 @@ public final class LiftMachine {
         /** Upward power really went to the motor since the last loop. */
         public boolean upSent = true;
         public boolean shovelClear = true;
+        /** The shovel is out (neither STOW nor GATE). */
+        public boolean shovelOut;
+        public boolean bailStowed;
         /** MANUAL D-pad right. */
         public boolean upHold;
         /** For the manual raise rule (m/s). */
@@ -66,6 +73,8 @@ public final class LiftMachine {
     public double rezeroProbeS = 0.4;
     /** A count move that proves the encoder, about 2 mm. */
     public double rezeroMoveCounts = 10.0;
+    /** The downward push with the shovel out (s): the whole travel takes about 1.8 s at 9 V. MEASURE */
+    public double rezeroBailPushS = 2.0;
     /** A stalled move down ends as a REZERO only this close to the bottom stop: a jam higher up is no zero (m). */
     public double seatZoneM = 0.020;
     /** Less power than this is no upward push: a held height gets only the gravity term (kG 0.04). */
@@ -95,6 +104,10 @@ public final class LiftMachine {
     private boolean noCounts;
     /** Time of the running upward push that was really sent and read (s). */
     private double pushS;
+    /** The same, downward, in this REZERO (s). */
+    private double downS;
+    private boolean provisional;
+    private boolean timedPush;
     private double lastS = Double.NaN;
 
     public void fill(TuningView v) {
@@ -107,6 +120,7 @@ public final class LiftMachine {
     public void reset() {
         state = SuperState.Lift.ZERO_UNKNOWN;
         zeroValid = false;
+        provisional = false;
         drive = Drive.OFF;
         refusal = Refusal.NONE;
         failedWantM = Double.NaN;
@@ -118,6 +132,7 @@ public final class LiftMachine {
     public void setZero(long rawAtBottom) {
         zeroCounts = rawAtBottom;
         zeroValid = true;
+        provisional = false;
         rezeroGaveUp = false;
         noCounts = false;
         state = SuperState.Lift.DOWN;
@@ -126,14 +141,20 @@ public final class LiftMachine {
     /** The encoder may have reset. */
     public void invalidate() {
         zeroValid = false;
+        provisional = false;
         state = SuperState.Lift.ZERO_UNKNOWN;
     }
 
     public void update(In in, SuperState s) {
+        boolean pushedDown = drive == Drive.POWER && power < 0.0;
         refusal = Refusal.NONE;
         drive = Drive.OFF;
         power = 0.0;
+        timedPush = false;
         double t = in.tS;
+        if (in.fresh && pushedDown && t > lastS) {
+            downS += Math.min(t - lastS, rezeroProbeS / 2.0);
+        }
         if (in.fresh && in.upSent && t > lastS) {
             // capped: one long loop, which may have sent the power only at its end, cannot prove no counts alone
             pushS += Math.min(t - lastS, rezeroProbeS / 2.0);
@@ -144,6 +165,7 @@ public final class LiftMachine {
         }
         if (in.rezeroAsked && in.fresh && state != SuperState.Lift.REZERO) {
             zeroValid = false;
+            provisional = false;
             state = SuperState.Lift.ZERO_UNKNOWN;
             rezeroGaveUp = false;
             noCounts = false;
@@ -152,7 +174,11 @@ public final class LiftMachine {
 
         // never move on a reading that may be zeroed
         if (!in.disabled && in.fresh) {
-            if (zeroValid) {
+            if (provisional && !in.bailStowed) {
+                // the height is not proven: nothing moves the lift while the bail comes in
+                state = SuperState.Lift.DOWN;
+                refusal = in.upHold ? Refusal.LIFT_SHOVEL_OUT : Refusal.NONE;
+            } else if (zeroValid && !provisional) {
                 move(in, t);
             } else {
                 rezero(in, t);
@@ -174,6 +200,7 @@ public final class LiftMachine {
             rezeroStartRaw = in.rawCounts;
             rezeroCounted = false;
             probeSinceS = Double.NaN;
+            downS = 0.0;
         }
         rezeroCounted |= Math.abs(in.rawCounts - rezeroStartRaw) >= rezeroMoveCounts;
         if (!Double.isNaN(probeSinceS)) {
@@ -189,6 +216,17 @@ public final class LiftMachine {
             }
             probeSinceS = Double.NaN; // it counts: down again
             stillSinceS = Double.NaN;
+        }
+        if (in.shovelOut && !rezeroCounted) {
+            if (downS >= rezeroBailPushS - 1e-9) {
+                setZero(in.rawCounts);
+                provisional = true;
+            } else {
+                timedPush = true;
+                drive = Drive.POWER;
+                power = rezeroPower;
+            }
+            return;
         }
         boolean seated = still(in, t) && t - sinceS >= rezeroStillS - 1e-9;
         if (seated && !rezeroCounted) {
@@ -212,6 +250,21 @@ public final class LiftMachine {
         state = SuperState.Lift.ZERO_UNKNOWN;
         sinceS = t;
         rezeroGaveUp = true;
+        if (provisional) {
+            provisional = false;
+            zeroValid = false;
+            heightM = Double.NaN;
+        }
+    }
+
+    /** The zero is from the timed push with the shovel out, and the encoder has not answered yet. */
+    public boolean provisional() {
+        return provisional;
+    }
+
+    /** The timed push with the shovel out runs: the lift is meant to rest on its stop, so that is no jam. */
+    public boolean timedPush() {
+        return timedPush;
     }
 
     /** The zero was refused: power moved no counts. */
@@ -292,10 +345,10 @@ public final class LiftMachine {
     }
 
     private void publish(SuperState s, In in) {
-        s.liftKnown = zeroValid && in.fresh;
+        s.liftKnown = zeroValid && !provisional && in.fresh;
         s.liftM = Double.isNaN(heightM) ? 0.0 : heightM;
         s.liftSpeedMps = in.fresh ? in.countsPerS / COUNTS_PER_M : 0.0;
-        s.liftZeroValid = zeroValid;
+        s.liftZeroValid = zeroValid && !provisional;
         s.liftZeroCounts = zeroCounts;
     }
 

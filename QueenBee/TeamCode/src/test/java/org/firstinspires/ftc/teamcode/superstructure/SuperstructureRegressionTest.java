@@ -633,6 +633,102 @@ public class SuperstructureRegressionTest {
         }
     }
 
+    /** A swung-out bail allows 5 mm of lift: nothing pushes up until it is at STOW, whatever the encoder says. */
+    @Test
+    public void aDeadLiftEncoderNeverPushesUpUntilTheBailIsStowed() {
+        for (double from : new double[] {0.0, 0.060, 0.148}) {
+            for (double dt : new double[] {0.02, 0.03, 0.05, 0.15}) {
+                FallenBail b = new FallenBail(dt, from, false, 14.0, true, false);
+                String at = from + " m, " + dt + " s";
+                assertTrue(at + ": the bail never stowed", b.stowed);
+                assertTrue(at + ": up power " + b.upBeforeStow, b.upBeforeStow <= 0.0);
+                assertTrue(at + ": lift at stow " + b.heightAtStowM, b.heightAtStowM <= 0.005);
+                assertFalse(at, b.r.sup.lift.zeroValid());
+                assertTrue(at, b.r.sup.lift.noCounts());
+            }
+        }
+    }
+
+    @Test
+    public void aHealthyLiftWithAFallenBailEndsWithAFinalZeroOnALowBattery() {
+        for (double from : new double[] {0.0, 0.060, 0.148}) {
+            FallenBail b = new FallenBail(0.02, from, true, 10.0, true, false);
+            assertTrue(from + "", b.stowed);
+            assertTrue(from + ": up " + b.upBeforeStow, b.upBeforeStow <= 0.0);
+            assertTrue(from + "", b.r.sup.lift.zeroValid() && !b.r.sup.lift.provisional() && b.r.sup.lift.down());
+            assertTrue(from + ": height " + b.r.sup.lift.heightM(), Math.abs(b.r.sup.lift.heightM()) <= 0.002);
+        }
+    }
+
+    /** The bail is stuck out: the zero stays provisional, so no probe, no raise, and the Driver Station says so. */
+    @Test
+    public void aBailThatNeverStowsGetsNoProbeAndNoRaise() {
+        FallenBail b = new FallenBail(0.02, 0.0, true, 12.0, false, true);
+        assertFalse(b.stowed);
+        assertTrue("up " + b.upBeforeStow, b.upBeforeStow <= 0.0);
+        assertTrue(b.r.sup.lift.provisional());
+        assertFalse(b.r.s().liftKnown);
+        assertEquals(Refusal.LIFT_SHOVEL_OUT, b.r.sup.lift.refusal());
+        String line = org.firstinspires.ftc.teamcode.telemetry.DsScreen.liftLine(b.r.sup);
+        assertTrue(line, line.contains("bail not at STOW"));
+    }
+
+    /** START with the bail at 4 deg and no lift zero; a lift model by power, with or without its encoder. */
+    private static final class FallenBail {
+        final SuperRig r;
+        boolean stowed;
+        double upBeforeStow;
+        double heightAtStowM = Double.NaN;
+
+        FallenBail(double dt, double fromM, boolean encoder, double batteryV, boolean bailMoves, boolean raise) {
+            TuningSnapshot saved = TuningSnapshot.take();
+            try {
+                QbTuning.Shovel.STOW_SERVO_POS = 0.93;
+                QbTuning.Shovel.FB_V_AT_STOW = 0.5;
+                QbTuning.Shovel.FB_V_AT_INSERT = 2.5;
+                TuningShadow.bump();
+                r = new SuperRig();
+                Shovel map = r.sup.shovel.shovel;
+                double m = fromM;
+                r.in.lift.rawCounts = encoder ? Math.round(m * QbConfig.Lift.COUNTS_PER_M) : 0;
+                r.startTeleOp();
+                r.sup.lift.invalidate();
+                double servoDeg = map.servoDegFor(4.0);
+                for (int k = 0; k < Math.round(8.0 / dt); k++) {
+                    r.in.shovel.feedbackV[0] = 0.5 + servoDeg / map.insertServoDeg() * 2.0;
+                    if (raise) {
+                        r.req.ask(Goal.MANUAL, Requests.Source.DRIVER);
+                        r.req.liftUpHold = true;
+                    }
+                    r.loop(dt);
+                    if (!stowed && r.s().shovelPose == ShovelPose.STOW) {
+                        stowed = true;
+                        heightAtStowM = m;
+                    }
+                    if (!stowed) {
+                        upBeforeStow = Math.max(upBeforeStow, r.out.lift.power);
+                    }
+                    if (bailMoves && r.out.shovel.commanded) {
+                        double want = (r.out.shovel.positionCmd - map.stowServoPos) * map.servoDegPerUnit
+                                / map.servoSign;
+                        double step = 300.0 * dt;
+                        servoDeg += Math.max(-step, Math.min(step, want - servoDeg));
+                    }
+                    double u = r.out.lift.power * batteryV / 12.0;
+                    u = Math.signum(u) * Math.max(0.0, Math.abs(u) - (u > 0.0 ? 0.05 : 0.03));
+                    double next = Math.max(0.0, Math.min(0.150, m + u * QbConfig.Lift.FREE_SPEED_MPS * dt));
+                    // SuperRig's own lift also moves the counts in a REZERO: this model replaces it
+                    r.in.lift.rawCounts = encoder ? (long) Math.floor(next * QbConfig.Lift.COUNTS_PER_M) : 0;
+                    r.in.lift.rawCountsPerS = encoder ? (next - m) * QbConfig.Lift.COUNTS_PER_M / dt : 0.0;
+                    m = next;
+                }
+            } finally {
+                saved.restore();
+                TuningShadow.bump();
+            }
+        }
+    }
+
     /** No turret zero: the clearance clamp keeps the lift off, so a raise proves nothing about its encoder. */
     @Test
     public void aRaiseTheClampKeepsOffDoesNotDropTheLiftZero() {
