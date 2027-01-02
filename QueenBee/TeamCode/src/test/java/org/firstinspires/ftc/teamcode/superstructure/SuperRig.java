@@ -82,6 +82,22 @@ final class SuperRig {
         out.safeDefaults();
         sup.update(in, state, req, ctx, out);
         sup.mechanisms(in, state, ctx, out);
+        answerRezero();
+    }
+
+    /** How far the last re-zero's upward push left the lift above its floor (counts). */
+    private long raised;
+
+    /** A healthy lift on its floor answers a re-zero: up when pushed up, then down to the floor again. */
+    private void answerRezero() {
+        if (sup.lift.state() != SuperState.Lift.REZERO) {
+            raised = 0;
+            return;
+        }
+        long step = out.lift.power > 0.0 ? 40 : out.lift.power < 0.0 && raised > 0 ? -40 : 0;
+        raised += step;
+        in.lift.rawCounts += step;
+        in.lift.rawCountsPerS = step / DT;
     }
 
     SuperState s() {

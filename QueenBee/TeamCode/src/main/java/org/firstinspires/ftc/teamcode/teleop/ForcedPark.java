@@ -117,6 +117,7 @@ public final class ForcedPark {
     private final ParkSpotChooser chooser;
     private final DriveToPose toPose;
     private final int slotDisable;
+    private boolean benchOpMode;
     private final double[] pose = new double[3];
     private final StringBuilder line = new StringBuilder(64);
 
@@ -170,8 +171,17 @@ public final class ForcedPark {
         slotDisable = view.slotOf("Pit.DISABLE_FORCED_PARK", 0);
     }
 
+    /**
+     * QB Manual TeleOp, the test OpMode: nothing drives unordered, so never a forced park. For a match in MANUAL with
+     * the park, QB TeleOp picks MANUAL in INIT.
+     */
+    public ForcedPark benchOpMode(boolean on) {
+        benchOpMode = on;
+        return this;
+    }
+
     public boolean disabled() {
-        return slotDisable >= 0 && view.getBoolean(slotDisable);
+        return benchOpMode || slotDisable >= 0 && view.getBoolean(slotDisable);
     }
 
     /** A new OpMode. */
@@ -798,7 +808,8 @@ public final class ForcedPark {
                 if (cancelled) {
                     line.append("AUTO PARK cancelled: park by hand");
                 } else if (disabled() && endgameCued) {
-                    line.append("AUTO PARK off (DISABLE_FORCED_PARK)");
+                    line.append(benchOpMode ? "AUTO PARK off in QB Manual: park by hand"
+                            : "AUTO PARK off (DISABLE_FORCED_PARK)");
                 }
                 break;
         }

@@ -77,6 +77,117 @@ public class LiftMachineTest {
     }
 
     @Test
+    public void anEncoderWithNoCountsGivesNoZero() {
+        in.started = true;
+        double top = 0.0;
+        for (double t = 0.0; t < 5.0; t += 0.02) {
+            at(t);
+            top = Math.max(top, m.power());
+            assertFalse(m.zeroValid());
+            assertFalse(m.down());
+        }
+        assertTrue("it tried to lift before giving up", top > 0.0);
+        assertEquals(0.0, m.power(), 0.0);
+    }
+
+    /** The push is a travel limit too: slow loops must not stretch it. */
+    @Test
+    public void slowLoopsDoNotLengthenTheUpwardPush() {
+        in.started = true;
+        double pushed = 0.0;
+        for (double t = 0.0; t < 5.0; t += 0.15) {
+            at(t);
+            pushed += m.power() > 0.0 ? 0.15 : 0.0;
+        }
+        assertTrue(m.noCounts());
+        assertTrue("pushed " + pushed, pushed <= m.rezeroProbeS + 0.15);
+    }
+
+    @Test
+    public void aRaiseWithNoCountsDropsTheConfirmedZeroAndIsNotDown() {
+        in.initConfirm = true;
+        at(0.0);
+        in.initConfirm = false;
+        in.started = true;
+        in.upHold = true;
+        for (double t = 0.02; t < 2.0 * m.moveTimeoutS; t += 0.02) {
+            at(t);
+        }
+        assertFalse(m.zeroValid());
+        assertFalse(m.down());
+        assertEquals(SuperState.Lift.ZERO_UNKNOWN, m.state());
+        assertEquals(LiftMachine.Drive.OFF, m.drive());
+        assertTrue(m.noCounts());
+    }
+
+    @Test
+    public void aDeviceDropoutAfterARaiseStartsKeepsTheZero() {
+        m.setZero(0);
+        in.started = true;
+        in.upHold = true;
+        at(0.0);
+        in.fresh = false;
+        for (double t = 0.02; t < 1.0; t += 0.02) {
+            at(t);
+        }
+        in.fresh = true;
+        at(1.0);
+        assertTrue(m.zeroValid());
+        assertFalse(m.noCounts());
+    }
+
+    /** A raise that counts for 0.6 s. */
+    private void raiseThatCounts() {
+        m.setZero(0);
+        in.started = true;
+        in.upHold = true;
+        for (int k = 0; k <= 30; k++) {
+            in.rawCounts = k * 12;
+            at(k * 0.02);
+        }
+    }
+
+    @Test
+    public void aLiftThatSinksWithItsPowerCutAfterARaiseKeepsTheZero() {
+        raiseThatCounts();
+        in.upSent = false;
+        in.rawCounts = 0;
+        at(0.62);
+        at(0.64);
+        assertTrue(m.zeroValid());
+        assertFalse(m.noCounts());
+    }
+
+    @Test
+    public void aLiftThatSinksInADropoutAfterARaiseKeepsTheZero() {
+        raiseThatCounts();
+        in.fresh = false;
+        at(0.62);
+        in.fresh = true;
+        in.upSent = false;
+        in.rawCounts = 0;
+        at(1.0);
+        assertTrue(m.zeroValid());
+        assertFalse(m.noCounts());
+    }
+
+    @Test
+    public void aLiftRestingOnTheBottomZerosAfterAShortLift() {
+        in.started = true;
+        double t = 0.0;
+        for (; t < 3.0 && !m.zeroValid(); t += 0.02) {
+            at(t);
+            // a healthy lift on its bottom stop: counts only when pushed up, and back down
+            long step = m.power() > 0.0 ? 40 : m.power() < 0.0 && in.rawCounts > 0 ? -40 : 0;
+            in.rawCounts = Math.max(0, in.rawCounts + step);
+            in.countsPerS = step * 50.0;
+        }
+        assertTrue(m.zeroValid());
+        assertEquals(0, m.zeroCounts());
+        assertEquals(SuperState.Lift.DOWN, m.state());
+    }
+
+    @Test
     public void noRezeroWhileTheShovelIsOut() {
         in.started = true;
         in.shovelClear = false;
@@ -176,6 +287,7 @@ public class LiftMachineTest {
         in.upHold = true;
         boolean timedOut = false;
         for (double t = 0.0; t < 3.0 * m.moveTimeoutS; t += 0.02) {
+            in.rawCounts = t > 0.0 ? counts(0.05) : 0; // it counts, then jams partway
             at(t);
             timedOut |= m.refusal() == Refusal.WAIT_TIMEOUT;
             if (timedOut) {

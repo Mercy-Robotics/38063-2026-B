@@ -25,6 +25,14 @@ import org.firstinspires.ftc.teamcode.world.WorldView;
 import org.junit.Test;
 
 public class ForcedParkTest {
+    @Test
+    public void aRefusedTurretConfirmDoesNotRumbleDone() {
+        TeleOpRig r = new TeleOpRig();
+        r.s.sup.rumbleFlags = SuperState.RUMBLE_TURRET_KEPT;
+        r.hold(0, GamepadInputs.RIGHT_STICK_BUTTON).run(1.1);
+        assertSame(Feedback.Cue.REFUSED, r.prog.feedback().lastCue(0));
+    }
+
     private static final double EPS = 1e-9;
     /** A start pose clear of the HIVE, south of the RED LOADING ZONE. */
     private static final double X0 = 0.6;
@@ -684,6 +692,19 @@ public class ForcedParkTest {
             assertFalse(fp(c).active());
         }
         assertTrue(cue);
+    }
+
+    @Test
+    public void qbManualTeleOpNeverDrivesItself() {
+        TeleOpRig m = endgame(new TeleOpRig(Bindings.OpMode.QB_MANUAL_TELEOP, new TestView()), 12.0);
+        while (m.ctx.tS < fp(m).teleEndS() - 1.0) {
+            m.step();
+            assertFalse(fp(m).active());
+            assertFalse(m.s.requests.forcedParkActive());
+            assertEquals(0.0, m.maxPower(), 0);
+        }
+        // the match TeleOp parks with no switch set
+        assertTrue(until(endgame(new TeleOpRig(), 12.0), ForcedPark.State.DRIVING, 12.0));
     }
 
     @Test

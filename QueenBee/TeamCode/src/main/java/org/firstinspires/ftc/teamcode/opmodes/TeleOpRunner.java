@@ -16,6 +16,7 @@ import org.firstinspires.ftc.teamcode.logging.AScopeView;
 import org.firstinspires.ftc.teamcode.logging.PoseSource;
 import org.firstinspires.ftc.teamcode.nav.PathResult;
 import org.firstinspires.ftc.teamcode.shot.ShotSurfaceRebuild;
+import org.firstinspires.ftc.teamcode.superstructure.Superstructure;
 import org.firstinspires.ftc.teamcode.config.Bindings;
 import org.firstinspires.ftc.teamcode.teleop.TeleOpProgram;
 import org.firstinspires.ftc.teamcode.telemetry.DsScreen;
@@ -26,6 +27,8 @@ final class TeleOpRunner extends RobotRunner {
     private final Bindings.OpMode bindings;
     private TeleOpProgram program;
     private DsScreen screen;
+    /** AUTO's pick, taken in INIT; null: none. */
+    private Alliance fromAuto;
 
     TeleOpRunner(Bindings.OpMode bindings, String name) {
         super(MatchInputs.Kind.TELEOP, name, SHOT_CARRY);
@@ -47,11 +50,19 @@ final class TeleOpRunner extends RobotRunner {
                 log.view().setPath(pathOf(((AutonomousTeleOp) robot.hooks().requests).nav().path()));
             }
         }
-        program = robot.teleop();
+        adopt(robot.teleop());
         screen = new DsScreen(robot.tuningShadow());
+        screen.setAllianceFromAuto(fromAuto != null);
         screen.setGyro(robot.localization().gyroGuard());
+        screen.setSuperstructure((Superstructure) robot.hooks().superstructure);
         KineticSetup.controls(name, program.labels());
         show();
+    }
+
+    /** The program of this OpMode, and AUTO's alliance for it. */
+    void adopt(TeleOpProgram p) {
+        program = p;
+        fromAuto = ALLIANCE_CARRY.current();
     }
 
     void loop() {
@@ -80,7 +91,11 @@ final class TeleOpRunner extends RobotRunner {
 
     @Override
     public Alliance alliance() {
-        return program != null ? program.intent().alliance() : Alliance.RED;
+        if (program != null && program.intent().allianceSet()) {
+            ALLIANCE_CARRY.pick(program.intent().alliance()); // a restart keeps the driver's correction too
+            return program.intent().alliance();
+        }
+        return fromAuto != null ? fromAuto : Alliance.RED;
     }
 
     // logging cannot import RobotState or nav, so these adapt them

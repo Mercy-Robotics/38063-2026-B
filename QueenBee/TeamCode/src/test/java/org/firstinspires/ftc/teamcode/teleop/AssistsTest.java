@@ -62,6 +62,60 @@ public class AssistsTest {
     }
 
     @Test
+    public void aHardTurnTakesTheDriveFromAnAssist() {
+        TeleOpRig r = playing(view());
+        r.pose(1.0, 0.7, 0.0);
+        r.rt(1.0).step();
+        assertSame(Assists.Kind.SCORE_SPOT, r.intent().assists().kind());
+        r.sticks(0, 0, 1.0).run(1.0);
+        assertSame(Assists.Kind.NONE, r.intent().assists().kind());
+        assertTrue(r.intent().assists().takenOver());
+        assertSame(DriveOutputs.Source.STICKS, r.drive.source);
+    }
+
+    @Test
+    public void anAssistThatDoesNotMoveEndsUntilPressedAgain() {
+        TeleOpRig r = playing(view());
+        r.pose(1.0, 0.7, 0.0);
+        r.rt(1.0).run(2.0); // held against a robot: the pose never changes
+        Assists a = r.intent().assists();
+        assertSame(Assists.Kind.NONE, a.kind());
+        assertEquals(0.0, r.maxPower(), 0.0);
+        r.run(1.0);
+        assertSame("still held", Assists.Kind.NONE, a.kind());
+        r.rt(0.0).step();
+        r.rt(1.0).step();
+        assertSame(Assists.Kind.SCORE_SPOT, a.kind());
+    }
+
+    @Test
+    public void anAssistThatNeverArrivesTimesOut() {
+        TeleOpRig r = playing(view());
+        r.rt(1.0);
+        double x = 1.0;
+        for (double t = 0.0; t < Assists.DRIVE_TIMEOUT_S + 0.5; t += TeleOpRig.DT) {
+            x = x > 1.2 ? 1.0 : x + 0.005; // shoved back and forth: it moves, and never gets there
+            r.pose(x, 0.7, 0.0);
+            r.step();
+        }
+        assertSame(Assists.Kind.NONE, r.intent().assists().kind());
+    }
+
+    @Test
+    public void timeHeldOnTheGoalDoesNotCountTowardTheLimit() {
+        TeleOpRig r = playing(view());
+        r.pose(1.0, 0.7, 0.0);
+        r.rt(1.0).step();
+        ShotSpots spots = r.prog.shotSpots();
+        int i = spots.nearest(1.0, 0.7);
+        r.pose(spots.x(i), spots.y(i), spots.heading(i));
+        r.run(Assists.DRIVE_TIMEOUT_S + 1.0);
+        r.pose(spots.x(i) + 0.1, spots.y(i), spots.heading(i)).run(0.1); // bumped off
+        assertSame(Assists.Kind.SCORE_SPOT, r.intent().assists().kind());
+        assertTrue(r.maxPower() > 0.0);
+    }
+
+    @Test
     public void rtDrivesToTheNearestScoreSpot() {
         TeleOpRig r = playing(view());
         r.pose(1.0, 0.7, 0.0);

@@ -81,6 +81,23 @@ public class TurretHandoffTest {
         assertFalse("used up", carry.valid);
     }
 
+    /** The way out of a wrong carried zero that refuses the confirm: STOP, then INIT, with no wait. */
+    @Test
+    public void stopInInitDropsTheCarrySoTheNextInitTakesAHandConfirm() {
+        carry.offsetCounts -= 3000; // a belt slip: the carried zero is wrong
+        Robot first = opMode(MatchInputs.Kind.TELEOP);
+        loops(first, 3);
+        assertEquals(TurretZero.Source.HANDOFF, zero(first).source());
+        assertTrue(zero(first).confirmRefused(END_RAW));
+        parts.script.match.phase = MatchInputs.Phase.STOPPED;
+        loops(first, 1);
+        Robot again = opMode(MatchInputs.Kind.TELEOP);
+        loops(again, 3);
+        assertFalse(zero(again).valid());
+        zero(again).confirmAtStop(END_RAW);
+        assertEquals(TurretZero.Source.HAND_AT_STOP, zero(again).source());
+    }
+
     @Test
     public void aStaleOrMovedOrMissingHandoffLeavesTheTurretToHome() {
         parts.script.turret.rawCounts = END_RAW + 500;

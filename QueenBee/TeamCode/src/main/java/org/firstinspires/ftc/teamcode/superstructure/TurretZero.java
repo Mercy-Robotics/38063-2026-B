@@ -77,7 +77,13 @@ public final class TurretZero {
     /** About 0.5 deg; the slowest healthy turret moves over ten times as far. */
     public double mustTurnCounts = 30.0;
 
+    /** A hand confirm replaces AUTO's carried zero only with the turret this near the stop by that zero (rad). */
+    public double handConfirmTolRad = Math.toRadians(15.0);
+
     private State state = State.INVALID;
+    /** The zero is AUTO's, and whether a confirm was refused for it. */
+    private boolean carried;
+    private boolean keptCarry;
     private Source source = Source.NONE;
     private Event event = Event.NONE;
     private double offsetCounts;
@@ -101,8 +107,15 @@ public final class TurretZero {
     private double pushSign;
     private long pushRaw;
 
-    /** The team set the turret on the -200 deg stop. */
+    /**
+     * The team set the turret on the -200 deg stop. Refused while AUTO's carried zero puts the turret elsewhere: RS held
+     * with the turret away from the stop must not move a good zero.
+     */
     public void confirmAtStop(long raw) {
+        if (confirmRefused(raw)) {
+            keptCarry = true;
+            return;
+        }
         setAtStop(raw, Source.HAND_AT_STOP, Event.CONFIRMED);
     }
 
@@ -121,9 +134,16 @@ public final class TurretZero {
         }
     }
 
+    /** {@link #confirmAtStop} at this count would keep AUTO's zero. */
+    public boolean confirmRefused(long raw) {
+        return carried && state == State.VALID && Math.abs(angleRad(raw) - STOP_NEG_RAD) > handConfirmTolRad;
+    }
+
     private void setAtStop(long raw, Source from, Event e) {
         offsetCounts = raw - STOP_NEG_RAD * COUNTS_PER_RAD;
         state = State.VALID;
+        carried = false;
+        keptCarry = false;
         source = from;
         event = e;
         stuck = false;
@@ -149,6 +169,11 @@ public final class TurretZero {
         return checked ? Double.POSITIVE_INFINITY : (highRaw - offsetCounts) / COUNTS_PER_RAD;
     }
 
+    /** A confirm was refused: AUTO's zero is kept. */
+    public boolean keptCarry() {
+        return keptCarry && state == State.VALID;
+    }
+
     public void invalidate() {
         if (state == State.VALID) {
             event = Event.ZERO_LOST;
@@ -164,6 +189,8 @@ public final class TurretZero {
         state = State.INVALID;
         source = Source.NONE;
         event = Event.HANDOFF_REJECTED;
+        carried = false;
+        keptCarry = false;
         if (c == null || !c.valid) {
             return;
         }
@@ -176,6 +203,7 @@ public final class TurretZero {
             offsetCounts = c.offsetCounts;
             state = State.VALID;
             checked = true;
+            carried = true;
             source = Source.HANDOFF;
             event = Event.HANDOFF_ACCEPTED;
         }

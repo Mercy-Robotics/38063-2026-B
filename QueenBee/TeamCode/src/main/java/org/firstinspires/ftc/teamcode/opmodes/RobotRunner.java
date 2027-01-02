@@ -8,6 +8,7 @@ import org.firstinspires.ftc.teamcode.RobotHooks;
 import org.firstinspires.ftc.teamcode.core.Alerts;
 import org.firstinspires.ftc.teamcode.core.ComputeWorker;
 import org.firstinspires.ftc.teamcode.core.MonotonicClock;
+import org.firstinspires.ftc.teamcode.game.Alliance;
 import org.firstinspires.ftc.teamcode.logging.InputRecorder;
 import org.firstinspires.ftc.teamcode.io.MatchInputs;
 import org.firstinspires.ftc.teamcode.io.hardware.HardwareParts;
@@ -29,6 +30,45 @@ abstract class RobotRunner implements MatchSource {
     /** AUTO's turret zero, kept for the TeleOp that follows in the same app process. */
     private static final TurretZero.Carry TURRET_CARRY = new TurretZero.Carry();
     private static final HiveCarry HIVE_CARRY = new HiveCarry();
+    /** The alliance picked in AUTO INIT, for the TeleOp that follows. */
+    static final AllianceCarry ALLIANCE_CARRY = new AllianceCarry();
+
+    static final class AllianceCarry {
+        /** An older pick is another match's (s): longer than one match, so a restarted TeleOp keeps it. */
+        static final double MAX_AGE_S = 600.0;
+        /** Null: nobody picked one. */
+        Alliance picked;
+        long pickedNs;
+
+        void pick(Alliance a) {
+            picked = a;
+            pickedNs = MonotonicClock.INSTANCE.nowNs();
+        }
+
+        /** The pick, or null with none or an old one. */
+        Alliance current() {
+            return (MonotonicClock.INSTANCE.nowNs() - pickedNs) * 1e-9 <= MAX_AGE_S ? picked : null;
+        }
+
+        /** QB Auto's INIT, every loop: X is BLUE, B is RED, and a press is a pick. */
+        Alliance initLoop(boolean x, boolean b, Alliance current) {
+            Alliance a = x ? Alliance.BLUE : b ? Alliance.RED : current;
+            if (x || b) {
+                pick(a);
+            }
+            return a;
+        }
+
+        /** QB Auto, every loop. The age counts from AUTO's last loop, so a long INIT wait cannot drop the pick. */
+        Alliance autoLoop(boolean inInit, boolean x, boolean b, Alliance current) {
+            Alliance a = inInit ? initLoop(x, b, current) : current;
+            if (picked != null) {
+                pick(picked);
+            }
+            return a;
+        }
+    }
+
     private final MatchInputs.Kind kind;
     final String name;
     private final ShotSurfaceRebuild.Carry shotCarry;

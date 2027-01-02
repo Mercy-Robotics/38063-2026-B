@@ -168,7 +168,8 @@ public final class DriverIntent implements RequestSource {
         if (reader.fired(Bindings.Job.INIT_CONFIRM) && handsOff(in)) {
             out.initConfirm = true;
             initConfirmEvent = true;
-            feedback.cue(Feedback.Cue.DONE, Feedback.PAD1, tS);
+            boolean kept = (s.sup.rumbleFlags & SuperState.RUMBLE_TURRET_KEPT) != 0; // from last loop
+            feedback.cue(kept ? Feedback.Cue.REFUSED : Feedback.Cue.DONE, Feedback.PAD1, tS);
         }
     }
 
@@ -236,7 +237,8 @@ public final class DriverIntent implements RequestSource {
         assistIn.rtHeld = reader.down(Bindings.Job.SCORE_ASSIST);
         assistIn.ltHeld = reader.down(Bindings.Job.ELEMENT_ASSIST);
         assistIn.parkHeld = reader.down(Bindings.Job.PARK);
-        assistIn.stickMagnitude = StrictMath.hypot(reader.driveForward(), reader.driveLeft());
+        assistIn.stickMagnitude = Math.max(StrictMath.hypot(reader.driveForward(), reader.driveLeft()),
+                Math.abs(reader.turnCcw()));
         assistIn.forcedPark = forced || outCut;
         assistIn.frontRangeM = frontRangeM(in);
         assistIn.tS = tS;
@@ -425,6 +427,11 @@ public final class DriverIntent implements RequestSource {
 
     public Alliance alliance() {
         return alliance;
+    }
+
+    /** The driver picked the alliance in this INIT. */
+    public boolean allianceSet() {
+        return allianceSet;
     }
 
     public TeleOpMode mode() {

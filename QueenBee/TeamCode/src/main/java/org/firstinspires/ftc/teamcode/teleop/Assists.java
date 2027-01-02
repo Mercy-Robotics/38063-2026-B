@@ -43,7 +43,9 @@ public final class Assists {
         SHOVEL_OFF("shovel off", "DISABLE_SHOVEL is on"),
         NO_SPOT("no spot", "No score spot in the field: check SCORE_SPOT_RANGE_M"),
         DOCK_TIMEOUT("dock timeout", "DOCK timed out: line up again"),
-        DOCK_OFF_CENTER("dock off center", "DOCK off center: line up again");
+        DOCK_OFF_CENTER("dock off center", "DOCK off center: line up again"),
+        STALLED("not moving", "Assist stopped, not moving: release and press again"),
+        TIMEOUT("time limit", "Assist timed out: release and press again");
 
         /** For the assist line of the Driver Station. */
         public final String text;
@@ -86,6 +88,10 @@ public final class Assists {
     public static final double MAX_POWER = 0.8;
     /** The longest assist drive; then it holds where it is. */
     public static final double DRIVE_TIMEOUT_S = 8.0;
+    /** A drive that has not moved or turned for this long ends: it may be pushing a robot (s). */
+    public static final double STALL_S = 1.0;
+    /** A turn that counts as moving. */
+    public static final double PROGRESS_RAD = Math.toRadians(3.0);
     /** Progress (m) that counts for NOT_ARRIVED. */
     public static final double PROGRESS_M = 0.02;
 
@@ -128,7 +134,7 @@ public final class Assists {
         public boolean rtHeld;
         public boolean ltHeld;
         public boolean parkHeld;
-        /** The raw left-stick magnitude. */
+        /** The larger of the raw left-stick magnitude and the turn stick. */
         public double stickMagnitude;
         /** The forced park owns the drive: no assist runs. */
         public boolean forcedPark;
@@ -167,6 +173,11 @@ public final class Assists {
     private double bestDist;
     private double sinceProgressS;
     private boolean notArrivedSent;
+    private double goalHeading;
+    private double stallS;
+    private double fromX;
+    private double fromY;
+    private double fromH;
     private int ltFlower = -1;
     private int flower = -1;
     private int spot = -1;
@@ -360,6 +371,10 @@ public final class Assists {
         bestDist = Double.POSITIVE_INFINITY;
         notArrivedSent = false;
         arrived = false;
+        stallS = 0.0;
+        fromX = s.xM;
+        fromY = s.yM;
+        fromH = s.headingRad;
         switch (want) {
             case SCORE_SPOT: {
                 spots.update(in.alliance);
@@ -370,7 +385,8 @@ public final class Assists {
                     return;
                 }
                 spot = i;
-                toPose.setGoal(spots.x(i), spots.y(i), spots.heading(i), Double.NaN, 0.0, SPOT_TOL_M, SPOT_TOL_RAD,
+                goalHeading = spots.heading(i);
+                toPose.setGoal(spots.x(i), spots.y(i), goalHeading, Double.NaN, 0.0, SPOT_TOL_M, SPOT_TOL_RAD,
                         DRIVE_TIMEOUT_S, MAX_POWER);
                 break;
             }
@@ -385,6 +401,7 @@ public final class Assists {
                     ParkSpots.pose(in.alliance, sp, chooser.headingIdx(), pose);
                 }
                 spot = sp;
+                goalHeading = pose[2];
                 toPose.setGoal(pose[0], pose[1], pose[2], ParkSpots.approachRad(in.alliance), PARK_RADIUS_M,
                         PARK_TOL_M, PARK_TOL_RAD, DRIVE_TIMEOUT_S, MAX_POWER);
                 break;
@@ -460,6 +477,28 @@ public final class Assists {
             }
             dist = toPose.distance();
         }
+        // movement, not the distance to the goal: a route around the HIVE first leads away from it
+        if (StrictMath.hypot(s.xM - fromX, s.yM - fromY) >= PROGRESS_M
+                || Math.abs(FieldFrames.wrapRad(s.headingRad - fromH)) >= PROGRESS_RAD) {
+            fromX = s.xM;
+            fromY = s.yM;
+            fromH = s.headingRad;
+            stallS = 0.0;
+        } else {
+            stallS += in.dtS;
+        }
+        // a FLOWER dock has its own limits past the line-up, and pushes on the FLOWER on purpose
+        boolean pushing = kind == Kind.FLOWER ? dock.state() == DockController.State.LINE_UP : !onGoal(s);
+        if (!pushing) {
+            stallS = 0.0;
+            runS = 0.0; // holding on the goal is not driving: a bump gets the whole limit again
+        } else if (stallS >= STALL_S - 1e-9) {
+            end(Refusal.STALLED);
+            return;
+        } else if (kind != Kind.FLOWER && runS >= DRIVE_TIMEOUT_S) {
+            end(Refusal.TIMEOUT);
+            return;
+        }
         if (!arrived && Double.isFinite(dist)) {
             if (dist < bestDist - PROGRESS_M) {
                 bestDist = dist;
@@ -472,6 +511,24 @@ public final class Assists {
                 }
             }
         }
+    }
+
+    /** Within the drive's tolerance of its goal, where it holds. */
+    private boolean onGoal(RobotState s) {
+        return toPose.distance() <= (kind == Kind.PARK ? PARK_TOL_M : SPOT_TOL_M)
+                && Math.abs(FieldFrames.wrapRad(goalHeading - s.headingRad))
+                <= (kind == Kind.PARK ? PARK_TOL_RAD : SPOT_TOL_RAD);
+    }
+
+    /** An assist button is held, whether or not its assist still runs. */
+    public boolean asked() {
+        return wanted != Kind.NONE;
+    }
+
+    /** Ends the held assist: {@code wanted} stays, so only a new press starts it again. */
+    private void end(Refusal r) {
+        stop();
+        setRefusal(r);
     }
 
     static TargetPicker.Kind pickerKind(Kind k) {

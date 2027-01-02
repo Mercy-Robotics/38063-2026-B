@@ -25,6 +25,26 @@ public class TurretZeroTest {
     }
 
     @Test
+    public void aConfirmAwayFromTheStopKeepsAutosZero() {
+        TurretZero.Carry c = new TurretZero.Carry();
+        c.valid = true;
+        c.lastRaw = 700;
+        // AUTO left the turret at +60 deg
+        c.offsetCounts = 700 - Math.toRadians(60.0) * CPR;
+        TurretZero z = new TurretZero();
+        z.acceptHandoff(c, 700, 0);
+        z.confirmAtStop(700);
+        assertEquals(Math.toRadians(60.0), z.angleRad(700), 1e-9);
+        assertEquals(TurretZero.Source.HANDOFF, z.source());
+        // turned onto the stop, the confirm counts again
+        long atStop = Math.round(c.offsetCounts + TurretZero.STOP_NEG_RAD * CPR) + 5;
+        z.update(atStop, true, 0.0, 0.0, 10.0);
+        z.confirmAtStop(atStop);
+        assertEquals(TurretZero.Source.HAND_AT_STOP, z.source());
+        assertEquals(TurretZero.STOP_NEG_RAD, z.angleRad(atStop), 1e-9);
+    }
+
+    @Test
     public void normalMotionKeepsTheZero() {
         TurretZero z = new TurretZero();
         z.confirmAtStop(0);

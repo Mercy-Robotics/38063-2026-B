@@ -281,6 +281,9 @@ public final class Superstructure implements SuperStep {
         }
         mech.turret.provenRad = zero.provenRad();
         publishZero(s);
+        if (init && rawValid && zero.confirmRefused(raw)) {
+            s.rumbleFlags |= SuperState.RUMBLE_TURRET_KEPT;
+        }
 
         // the driver's reverse hold is the jam tool: it clears that motor's fault
         if (g == Goal.EJECT_ROLLER || g == Goal.GENTLE_REVERSE) {
@@ -712,6 +715,7 @@ public final class Superstructure implements SuperStep {
         l.rawCounts = in.lift.rawCounts;
         l.countsPerS = in.lift.rawCountsPerS;
         l.fresh = !stale && in.lift.connected;
+        l.upSent = lastLiftCmd > lift.mustLiftPower;
         Refusal r = interlocks.liftMove(facts);
         // a bail that fell waits for the lift zero, so the zero cannot wait for the bail: down is toward clearance
         // A raised lift and a shovel out can each wait for the other (a pull dropped as the lift starts up): the lift

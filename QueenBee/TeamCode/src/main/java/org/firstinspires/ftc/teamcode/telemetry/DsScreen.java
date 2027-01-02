@@ -10,6 +10,7 @@ import org.firstinspires.ftc.teamcode.localization.GyroGuard;
 import org.firstinspires.ftc.teamcode.localization.Trust;
 import org.firstinspires.ftc.teamcode.shot.FireReason;
 import org.firstinspires.ftc.teamcode.superstructure.SuperState;
+import org.firstinspires.ftc.teamcode.superstructure.Superstructure;
 import org.firstinspires.ftc.teamcode.teleop.Assists;
 import org.firstinspires.ftc.teamcode.teleop.DriverIntent;
 import org.firstinspires.ftc.teamcode.teleop.TargetPicker;
@@ -60,6 +61,12 @@ public final class DsScreen {
         public CharSequence alert;
         public CharSequence endgame;
         public String startChoice = "NONE";
+        /** AUTO or this INIT picked the alliance. */
+        public boolean allianceChosen;
+        /** The turret zero confirm was refused: AUTO's zero is kept. */
+        public boolean keptTurretZero;
+        /** The forced park will drive the robot at the end of this OpMode. */
+        public boolean forcedPark;
         /** The ball count entered in INIT (-1: none). */
         public int countEntry = -1;
         /** Null shows "Gyro: --". */
@@ -80,6 +87,8 @@ public final class DsScreen {
     private final TuningView view;
     private final int[] disableSlots = new int[DISABLES.length];
     private CharSequence alert;
+    private Superstructure machines;
+    private boolean allianceFromAuto;
     private double nextS = Double.NEGATIVE_INFINITY;
     private double loopSumS;
     private double loopMaxS;
@@ -97,6 +106,15 @@ public final class DsScreen {
 
     public void setGyro(GyroGuard g) {
         in.gyro = g;
+    }
+
+    /** The machines whose refusals the screen names; null without them. */
+    public void setSuperstructure(Superstructure m) {
+        machines = m;
+    }
+
+    public void setAllianceFromAuto(boolean picked) {
+        allianceFromAuto = picked;
     }
 
     public void setSurface(String s) {
@@ -130,9 +148,15 @@ public final class DsScreen {
         Assists a = intent.assists();
         d.ltText = a.ltText();
         Assists.Refusal ref = a.refusal();
-        d.alert = ref != Assists.Refusal.NONE ? ref.alert : alert;
         CharSequence line = intent.forcedPark().line();
         d.endgame = line.length() > 0 ? line : null;
+        // the lift line stays until a re-zero, so it yields to every alert and to the park line
+        d.alert = ref != Assists.Refusal.NONE ? ref.alert
+                : alert == null && d.endgame == null && machines != null && machines.lift.noCounts()
+                ? "LIFT zero refused: no encoder counts, check cable" : alert;
+        d.allianceChosen = allianceFromAuto || intent.allianceSet();
+        d.keptTurretZero = machines != null && machines.zero.keptCarry();
+        d.forcedPark = !intent.forcedPark().disabled();
         d.startChoice = intent.startChoice().label();
         d.countEntry = intent.countEntry();
         d.disableCount = 0;
@@ -247,6 +271,10 @@ public final class DsScreen {
     private void buildInit() {
         newLine();
         sb.append("INIT  ").append(in.mode.name()).append("  ").append(in.alliance.name());
+        if (!in.allianceChosen) {
+            newLine();
+            sb.append("NO ALLIANCE PICKED: D-pad left RED, right BLUE");
+        }
         newLine();
         sb.append("Start: ").append(in.startChoice).append("  Balls: ");
         if (in.countEntry >= 0) {
@@ -270,6 +298,9 @@ public final class DsScreen {
             if (s.zero == SuperState.Zero.UNCONFIRMED) {
                 sb.append(" (hold RS 1 s on the ZERO stop)");
             }
+            if (in.keptTurretZero) {
+                sb.append(" (AUTO's kept. If on ZERO stop: STOP, INIT)");
+            }
         }
         if (s != null && s.gatePhaseRad > 0.0) {
             newLine();
@@ -277,6 +308,8 @@ public final class DsScreen {
         }
         newLine();
         sb.append("Surface: ").append(in.surface == null ? "--" : in.surface);
+        newLine();
+        sb.append(in.forcedPark ? "Forced park ON: drives itself at the end" : "Forced park OFF: park by hand");
         if (in.disableCount > 0) {
             newLine();
             sb.append("OFF: ");

@@ -295,7 +295,8 @@ public final class Bindings {
         add(t, o, p, all, Control.VIEW, Pad.ONE, Kind.HOLD_HALF_S, Job.HEADING_RESET, "Set heading",
                 "Hold 0.5 s with the front away from you: set the field heading. Only when no assist runs.");
         add(t, o, p, all, Control.VIEW, Pad.TWO, Kind.HOLD_1S, Job.CANCEL_FORCED_PARK, "Cancel park",
-                "Hold 1 s after 1:00: cancel the forced park for this match; the PARK NOW cue still fires.");
+                full ? "Hold 1 s after 1:00: cancel the forced park for this match; the PARK NOW cue still fires."
+                        : "Nothing to cancel: QB Manual TeleOp never forced parks.");
         if (full) {
             add(t, o, p, AUTO_MODES, Control.LEFT_BUMPER, Pad.TWO, Kind.PRESS, Job.PICK_PREVIOUS, "Pick prev",
                     "Target picker: previous target (shown on line 5); RT, LT, or D-pad down runs it.");
