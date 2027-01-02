@@ -256,6 +256,33 @@ public class GateWaitTest {
         assertTrue("the lane loads", loaded);
     }
 
+    /** The Driver Station says why nothing moves, both for the close and for the push after Y. */
+    @Test
+    public void theScreenSaysTheWheelIsStopping() {
+        for (boolean afterY : new boolean[] {false, true}) {
+            SuperRig r = teleOp(0);
+            shoot(r);
+            if (afterY) {
+                r.sup.fire.gate.fault();
+                reads(r, SHOT);
+                ask(r, Goal.EJECT_INDEXER, false);
+            } else {
+                leavePast(r, 0.3);
+            }
+            CoastingWheel wheel = new CoastingWheel(SHOT);
+            for (double t = 0.0; t < 27.0; t += DT) {
+                wheel.step(DT);
+                r.in.shooter.wheelCounts = wheel.counts();
+                r.in.shooter.wheelCountsPerS = wheel.countsPerS();
+                ask(r, Goal.COLLECT, false);
+                if (t < 24.9) {
+                    assertTrue(screen(r), screen(r).contains("GATE OPEN: wheel stopping"));
+                }
+            }
+            assertFalse(screen(r), screen(r).contains("GATE OPEN"));
+        }
+    }
+
     /** INIT renews nothing: the carried phase keeps ageing until START, also over an OpMode stopped in INIT. */
     @Test
     public void aCarriedGatePhaseAgesThroughInit() {

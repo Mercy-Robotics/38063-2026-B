@@ -203,6 +203,8 @@ public final class DsScreen {
         newLine();
         if (s != null && s.gateLetGo) {
             sb.append("GATE OPEN: let go to load, the wheel stops first");
+        } else if (s != null && s.gateWheelWait) {
+            sb.append("GATE OPEN: wheel stopping");
         } else if (in.shotReady) {
             sb.append("SHOT READY");
         } else {

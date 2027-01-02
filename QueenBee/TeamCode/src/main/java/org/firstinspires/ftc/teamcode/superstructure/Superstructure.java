@@ -908,6 +908,7 @@ public final class Superstructure implements SuperStep {
             closeWaitSinceS = Double.NaN;
         }
         boolean waiting = !Double.isNaN(closeWaitSinceS);
+        s.gateWheelWait = mech.enabled && !mech.ehStale && !wheelSlow && (waiting || retryOpen && !s.ballStaged);
         if (waiting || gate.closing()) {
             // nothing should be at the finger; if something is, it is not thrown: the wheel stops first
             mech.shooter.spin(0.0, false);
