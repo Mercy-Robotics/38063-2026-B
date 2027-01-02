@@ -16,7 +16,8 @@ import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
  * <li>A move up that times out goes back down and is not retried until the ask changes.</li>
  * <li>A move up that gets no counts in {@link #rezeroProbeS} drops the zero, even the INIT confirm's: in INIT nothing
  * moves, so an unplugged encoder cannot be told from a lift on its stop until then. Only time with a fresh reading and
- * upward power really sent counts, as in the REZERO's upward push.</li>
+ * upward power really sent counts, as in the REZERO's upward push. A raise that has counted is not judged again, so a
+ * lift that sinks unpowered keeps its zero.</li>
  * <li>A move down that stalls near the bottom stop, where the controller's end cap leaves too little power to finish,
  * ends as a REZERO.</li>
  * </ul>
@@ -85,6 +86,8 @@ public final class LiftMachine {
     private double failedWantM = Double.NaN;
     private boolean rezeroGaveUp;
     private long moveStartRaw;
+    /** This raise has moved the count, so it is not judged again. */
+    private boolean raiseCounted;
     private long rezeroStartRaw;
     private boolean rezeroCounted;
     /** Start of the upward push; NaN: pushing down. */
@@ -246,11 +249,13 @@ public final class LiftMachine {
             if (Math.abs(want - goalM) > 1e-9 || !in.started) {
                 sinceS = t;
                 moveStartRaw = in.rawCounts;
+                raiseCounted = false;
                 pushS = 0.0;
             }
             goalM = want;
             drive = Drive.POSITION;
         }
+        raiseCounted |= Math.abs(in.rawCounts - moveStartRaw) >= rezeroMoveCounts;
         boolean at = !Double.isNaN(heightM) && Math.abs(heightM - goalM) <= atTolM;
         if (at) {
             state = goalM <= downM + atTolM ? SuperState.Lift.DOWN : SuperState.Lift.UP;
@@ -259,7 +264,7 @@ public final class LiftMachine {
             state = SuperState.Lift.MOVING;
             // shortcut: a D-pad tap under rezeroProbeS is not judged; judge it at release if that happens on the robot
             if (in.started && in.shovelClear && goalM > downM + atTolM && pushS >= rezeroProbeS - 1e-9
-                    && Math.abs(in.rawCounts - moveStartRaw) < rezeroMoveCounts) {
+                    && !raiseCounted) {
                 // the reading proves nothing, so it must not pass for DOWN
                 zeroValid = false;
                 heightM = Double.NaN;

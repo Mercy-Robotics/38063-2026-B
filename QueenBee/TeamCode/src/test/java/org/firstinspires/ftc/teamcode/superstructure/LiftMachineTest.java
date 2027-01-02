@@ -123,6 +123,41 @@ public class LiftMachineTest {
         assertFalse(m.noCounts());
     }
 
+    /** A raise that counts for 0.6 s. */
+    private void raiseThatCounts() {
+        m.setZero(0);
+        in.started = true;
+        in.upHold = true;
+        for (int k = 0; k <= 30; k++) {
+            in.rawCounts = k * 12;
+            at(k * 0.02);
+        }
+    }
+
+    @Test
+    public void aLiftThatSinksWithItsPowerCutAfterARaiseKeepsTheZero() {
+        raiseThatCounts();
+        in.upSent = false;
+        in.rawCounts = 0;
+        at(0.62);
+        at(0.64);
+        assertTrue(m.zeroValid());
+        assertFalse(m.noCounts());
+    }
+
+    @Test
+    public void aLiftThatSinksInADropoutAfterARaiseKeepsTheZero() {
+        raiseThatCounts();
+        in.fresh = false;
+        at(0.62);
+        in.fresh = true;
+        in.upSent = false;
+        in.rawCounts = 0;
+        at(1.0);
+        assertTrue(m.zeroValid());
+        assertFalse(m.noCounts());
+    }
+
     @Test
     public void aLiftRestingOnTheBottomZerosAfterAShortLift() {
         in.started = true;
