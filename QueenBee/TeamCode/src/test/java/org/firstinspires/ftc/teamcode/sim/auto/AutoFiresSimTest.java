@@ -116,6 +116,13 @@ public class AutoFiresSimTest {
         }
         while (src.matchTimeS() < 15.0 && r.loopCount() < 20000) {
             r.loop();
+            if (choice == 1 && seed == 7 && r.loopCount() % 25 == 0) { // temporary trace
+                RobotState n = r.robot.state();
+                System.out.println("TRACE t " + src.matchTimeS() + " zero " + n.sup.turretZeroValid + " fire " + n.sup.fire
+                        + " why " + n.fire.firstCode + " shots " + r.world.balls().launcher().launches + " rej "
+                        + n.loc.lastReject + " sigH " + Math.toDegrees(n.loc.headingSigmaRad()) + " at " + n.loc.xM
+                        + " " + n.loc.yM);
+            }
         }
         return r;
     }
