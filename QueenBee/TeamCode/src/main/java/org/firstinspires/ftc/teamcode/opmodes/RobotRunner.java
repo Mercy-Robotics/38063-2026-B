@@ -58,6 +58,15 @@ abstract class RobotRunner implements MatchSource {
             }
             return a;
         }
+
+        /** QB Auto, every loop. The age counts from AUTO's last loop, so a long INIT wait cannot drop the pick. */
+        Alliance autoLoop(boolean inInit, boolean x, boolean b, Alliance current) {
+            Alliance a = inInit ? initLoop(x, b, current) : current;
+            if (picked != null) {
+                pick(picked);
+            }
+            return a;
+        }
     }
 
     private final MatchInputs.Kind kind;

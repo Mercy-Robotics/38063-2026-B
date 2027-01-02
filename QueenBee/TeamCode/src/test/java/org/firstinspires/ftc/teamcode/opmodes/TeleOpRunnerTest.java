@@ -46,6 +46,19 @@ public class TeleOpRunnerTest {
         assertSame(Alliance.RED, started(new TeleOpRig()).alliance());
     }
 
+    /** A field delay: the press is long past, but AUTO kept looping in INIT and then ran. */
+    @Test
+    public void autoRenewsThePickWhileItWaitsAndRuns() {
+        RobotRunner.AllianceCarry carry = new RobotRunner.AllianceCarry();
+        long step = (long) (0.7 * RobotRunner.AllianceCarry.MAX_AGE_S * 1e9);
+        carry.autoLoop(true, true, false, Alliance.RED);
+        for (boolean inInit : new boolean[] {true, false}) {
+            carry.pickedNs -= step;
+            assertSame(Alliance.BLUE, carry.autoLoop(inInit, false, false, Alliance.BLUE));
+            assertSame(Alliance.BLUE, carry.current());
+        }
+    }
+
     @Test
     public void aRestartKeepsTheDriversCorrection() {
         RobotRunner.ALLIANCE_CARRY.pick(Alliance.BLUE);
