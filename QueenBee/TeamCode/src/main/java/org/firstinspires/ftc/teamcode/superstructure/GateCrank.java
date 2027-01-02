@@ -173,7 +173,7 @@ public final class GateCrank {
      * where the finger is, or when it halted before the release point: a ball that S2 does not show may still be there.
      */
     public boolean close(double tS) {
-        if (state != State.IDLE || !phaseKnown || closed() || phase < releasePhase - 1e-9 && !ranPast()) {
+        if (!canClose()) {
             return false;
         }
         closing = true;
@@ -184,6 +184,10 @@ public final class GateCrank {
         finishLimitS = (1.0 - phase) / Math.max(1e-6, rate(slowPower)) + finishMarginS;
         power = slowPower;
         return true;
+    }
+
+    public boolean canClose() {
+        return state == State.IDLE && phaseKnown && !closed() && (phase >= releasePhase - 1e-9 || ranPast());
     }
 
     public boolean closing() {

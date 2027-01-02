@@ -43,6 +43,13 @@ public final class Superstructure implements SuperStep {
     public static final double INDEXER_REVERSE_STALL_S = 0.2;
     /** The next indexer reverse waits this long after three stalled ones in a row (s). */
     public static final double INDEXER_REVERSE_PAUSE_S = 2.0;
+    /**
+     * The gate is turned home by itself only with the wheel under this (rad/s): the 72 mm wheel's rim then runs at
+     * 0.9 m/s, an eighth of a shot's speed, so a ball that S2 does not show drops at the robot. MEASURE
+     */
+    public static final double CLOSE_WHEEL_RAD_PER_S = 25.0;
+    /** The wheel may coast this long; a speed that never falls is a bad reading, and the gate faults (s). MEASURE */
+    public static final double CLOSE_WAIT_S = 10.0;
     private static final double TURRET_CPR = QbConfig.Turret.COUNTS_PER_RAD;
     private static final double TURRET_RANGE_RAD = 3.543;
     private static final double LIFT_RANGE_LOW_M = -0.005;
@@ -152,6 +159,7 @@ public final class Superstructure implements SuperStep {
         carryTried = false;
         shovelBlocked = false;
         wheelOverride = Double.NaN;
+        closeWaitSinceS = Double.NaN;
     }
 
     @Override
@@ -345,6 +353,8 @@ public final class Superstructure implements SuperStep {
         if (!shovelArgs.stopped) { // the guard's none() would cancel the freeze
             guardShovel(liftNow, liftCmd, turretNow, hoodValid);
         }
+        wheelSlow = in.shooter.connected && !stale && flywheelJam.clear() != JamWatch.Clear.FAULT
+                && Math.abs(mech.shooter.wheelRadPerS()) <= CLOSE_WHEEL_RAD_PER_S;
         setRollers(s, g, t);
         mech.turretZeroValid = zero.valid();
         mech.turretOffsetCounts = zero.offsetCounts();
@@ -823,6 +833,9 @@ public final class Superstructure implements SuperStep {
         }
     }
 
+    private double closeWaitSinceS = Double.NaN;
+    private boolean wheelSlow;
+
     private void setRollers(SuperState s, Goal g, double t) {
         double ip = index.intakePower();
         double xp = index.indexerPower();
@@ -846,13 +859,28 @@ public final class Superstructure implements SuperStep {
             xp = 0.0;
             // with no ball at the gate no feed can close it: a self-driving robot turns it home, else the driver looks;
             // a finger that a slow loop carried past is turned home in every mode, since the pads wait for it
-            if (mech.enabled && !mech.ehStale && gate.state() == GateCrank.State.IDLE && !s.ballStaged
-                    && !((ruleArgs.auto || indexArgs.selfDriving || gate.ranPast()) && gate.close(t))) {
-                gate.fault(); // "Y to retry"
+            if (mech.enabled && !mech.ehStale && gate.state() == GateCrank.State.IDLE && !s.ballStaged) {
+                if ((ruleArgs.auto || indexArgs.selfDriving || gate.ranPast()) && gate.canClose()) {
+                    closeWaitSinceS = Double.isNaN(closeWaitSinceS) ? t : closeWaitSinceS;
+                } else {
+                    gate.fault(); // "Y to retry"
+                }
             }
         }
-        if (gate.closing()) {
-            mech.shooter.spin(0.0, false); // nothing should be at the finger; if something is, it is not thrown
+        // once asked for, the close stays wanted while the push comes and goes, so that the wait has an end
+        if (!mech.enabled || mech.ehStale || s.ballStaged || !gate.canClose()) {
+            closeWaitSinceS = Double.NaN;
+        }
+        boolean waiting = !Double.isNaN(closeWaitSinceS);
+        if (waiting || gate.closing()) {
+            // nothing should be at the finger; if something is, it is not thrown: the wheel stops first
+            mech.shooter.spin(0.0, false);
+            wheelOverride = Double.NaN;
+        }
+        if (waiting && wheelSlow) {
+            gate.close(t);
+        } else if (waiting && t - closeWaitSinceS >= CLOSE_WAIT_S - 1e-9) {
+            gate.fault();
         }
         mech.intakePower = eh.lost() ? 0.0 : ip;
         mech.indexerPower = eh.lost() ? 0.0 : xp;
