@@ -34,8 +34,6 @@ public final class TurretZero {
         public long lastRaw;
         /** Loop clock (ns). */
         public long writtenNs;
-        /** A hand zero that no tag was compared with: TeleOp still has to. */
-        public boolean untagged;
 
         public void clear() {
             valid = false;
@@ -113,6 +111,8 @@ public final class TurretZero {
     public double provedRad = Math.toRadians(5.0);
     /** Power moved no counts, and the zero was not set since. */
     private boolean stuck;
+    /** A hand zero stalled before it turned away: its old angle says nothing. */
+    private boolean handStalled;
     /** {@link #offsetCounts} was good when the turret got stuck, and the count has not jumped since. */
     private boolean oldGood;
     /** And the count has still not moved. */
@@ -131,6 +131,7 @@ public final class TurretZero {
             keptCarry = true;
             return;
         }
+        handStalled = false;
         setAtStop(raw, STOP_POS_RAD, Source.HAND_AT_STOP, Event.CONFIRMED);
     }
 
@@ -234,7 +235,8 @@ public final class TurretZero {
             state = State.VALID;
             checked = true;
             carried = true;
-            untagged = c.untagged;
+            untagged = true; // AUTO's zero may be wrong by now: a tag looks again
+            handStalled = false;
             unproven = false;
             source = Source.HANDOFF;
             event = Event.HANDOFF_ACCEPTED;
@@ -249,7 +251,6 @@ public final class TurretZero {
         }
         c.valid = state == State.VALID && haveLastRaw && checked && !unproven;
         c.offsetCounts = offsetCounts;
-        c.untagged = untagged;
         c.lastRaw = lastRaw;
         c.writtenNs = nowNs;
     }
@@ -336,7 +337,8 @@ public final class TurretZero {
         // a long loop may have sent the power only at its end
         pushS += dtS > 0.0 ? Math.min(dtS, 0.05) : 0.0;
         if (pushS >= (capped ? earlyStopS : mustTurnS) - 1e-9) {
-            oldGood = stuck ? oldGood : state == State.VALID;
+            handStalled = capped && unproven; // on the other stop by mistake
+            oldGood = stuck ? oldGood : state == State.VALID && !handStalled;
             stuck = true;
             encoderDead = true;
             stuckRaw = raw;
@@ -347,6 +349,10 @@ public final class TurretZero {
     /** Power moved no counts, and they have not moved since. */
     public boolean encoderDead() {
         return encoderDead;
+    }
+
+    public boolean handStalled() {
+        return handStalled;
     }
 
     /** Power moved no counts, and the zero was not set since. */

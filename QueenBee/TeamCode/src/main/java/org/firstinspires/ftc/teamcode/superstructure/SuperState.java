@@ -211,6 +211,8 @@ public final class SuperState {
     public boolean turretZeroValid;
     /** A hand zero no tag has agreed with. */
     public boolean turretUntagged;
+    /** The hand or carried zero was found wrong in this OpMode. Not logged. */
+    public boolean turretZeroWrong;
     /** Turret angle at raw count 0 (rad). */
     public double turretZeroRad;
     public boolean liftZeroValid;
@@ -271,6 +273,7 @@ public final class SuperState {
         liftSpeedMps = 0.0;
         turretZeroValid = false;
         turretUntagged = false;
+        turretZeroWrong = false;
         turretZeroRad = 0.0;
         liftZeroValid = false;
         liftZeroCounts = 0L;

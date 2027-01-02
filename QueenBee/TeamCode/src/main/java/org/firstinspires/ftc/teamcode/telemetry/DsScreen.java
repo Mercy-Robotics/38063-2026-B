@@ -309,6 +309,9 @@ public final class DsScreen {
             if (s.turretUntagged) {
                 sb.append(in.init ? " (set by hand, no tag yet)" : " - TURRET NOT CHECKED BY A TAG");
             }
+            if (s.turretZeroWrong && !in.init) {
+                sb.append(" - the start zero was WRONG");
+            }
             if (in.keptTurretZero) {
                 sb.append(" (AUTO's kept. If on LEFT stop: STOP, INIT)");
             }

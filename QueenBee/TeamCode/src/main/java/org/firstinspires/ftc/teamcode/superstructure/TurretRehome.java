@@ -32,6 +32,8 @@ public final class TurretRehome {
         public boolean encoderDead;
         /** The turret was blocked: a stop away from {@link #estAngleRad} is an obstacle, and NaN there is FAULT. */
         public boolean mustMatch;
+        /** A hand zero stalled at once: back off first, which also shows whether the encoder counts. */
+        public boolean backOffFirst;
         /** From the relative counts (counts/s). */
         public double countsPerS;
         /** The turret angle (rad) when trusted, else NaN. */
@@ -76,6 +78,8 @@ public final class TurretRehome {
     public double verifyWindowS = 5.0;
     public int maxTries = 2;
     public double timeoutMarginS = 1.0;
+    /** Backing off this long with no counts is a dead encoder or a blocked turret (s). */
+    public double deadS = 1.0;
     /** Power per rad/s of speed error per second. */
     public double speedGain = 0.6;
 
@@ -202,6 +206,11 @@ public final class TurretRehome {
         tryTimeoutS = fastPart / Math.max(1e-3, fastRadPerS) + (slowPart + back) / Math.max(1e-3, slowRadPerS)
                 + spinupS + debounceS + timeoutMarginS;
         power = -0.5 * powerMax;
+        if (in.backOffFirst) {
+            backoffFromRaw = in.raw;
+            go(SuperState.Rehome.BACK_OFF, in.tS);
+            power = 0.5 * powerMax;
+        }
     }
 
     private void seek(In in) {
@@ -255,6 +264,12 @@ public final class TurretRehome {
 
     private void backOff(In in) {
         double v = in.countsPerS / CPR;
+        if (suspectInFlight && in.encoderDead && in.tS - stateSinceS >= deadS - 1e-9) {
+            power = 0.0;
+            go(SuperState.Rehome.FAULT, in.tS);
+            event = Event.FAULT;
+            return;
+        }
         if (!suspectInFlight) {
             // after SET: back off on the new zero
             if (!Double.isNaN(in.angleRad) && in.angleRad >= backoffTargetRad - 1e-6) {

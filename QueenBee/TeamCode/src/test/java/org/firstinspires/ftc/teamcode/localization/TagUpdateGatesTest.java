@@ -430,22 +430,29 @@ public class TagUpdateGatesTest {
 
     /**
      * A second sighting counts only along a clearly other direction from the camera to the tag: turning on the spot and
-     * driving along that direction teach nothing about a pose that is 30 cm off.
+     * driving along that direction teach nothing about a pose that is 35 cm off.
      */
     @Test
     public void aGoodHandZeroStaysWhenTheRobotOnlyTurnsOrDrivesTowardTheTagWithThePoseOff() {
         for (int c = 0; c < 2; c++) {
-            LocFixtures.Rig rig = ready();
+            LocFixtures.Rig rig = new LocFixtures.Rig(new LocFixtures.View());
+            rig.at(LocFixtures.VIEW[0], LocFixtures.VIEW[1], LocFixtures.VIEW[2]).hivesConfirmed();
             rig.f.turretZeroUntagged = true;
-            rig.odoErrX = 0.3;
+            // seeded off across the line to the tag, and sure of it: over 6 deg and 3 sigma from here
+            rig.seed.set(PoseSeed.Kind.START, rig.x, rig.y + 0.35, rig.h, 0.003, 0.025, 1.5 * DEG, 0.0, rig.ctx.nowNs);
+            rig.loc.seed(rig.seed);
+            rig.warm(5);
+            assertEquals("the error is seen", RejectReason.CAMERA_POSE_UNKNOWN, after(rig, r -> { }));
             double h = rig.h;
             double x = rig.x;
             double y = rig.y;
+            double t = rig.turretRad;
             double tagDir = StrictMath.atan2(FieldConfig.FIELD_SIZE_M / 2.0 - y, FieldConfig.FIELD_SIZE_M / 2.0 - x);
             for (int i = 0; i < 100; i++) {
                 double k = i / 99.0;
                 if (c == 0) {
-                    rig.h = h + 15 * DEG * k;
+                    rig.h = h + 20 * DEG * Math.min(1.0, 2.0 * k);
+                    rig.turretRad = t - (rig.h - h); // the turret stays on the tag, as it aims
                 } else {
                     rig.x = x + 0.5 * k * StrictMath.cos(tagDir);
                     rig.y = y + 0.5 * k * StrictMath.sin(tagDir);

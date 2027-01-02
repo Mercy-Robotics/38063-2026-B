@@ -816,6 +816,55 @@ public class SuperstructureRegressionTest {
         assertEquals(SuperState.Zero.FAULT, r.s().zero);
     }
 
+    /** Confirmed on the wrong stop with nothing to see it: one re-home finds the stop, at the re-home's power. */
+    @Test
+    public void aHandZeroOnTheWrongStopIsReHomedOnce() {
+        SuperRig r = new SuperRig();
+        r.req.initConfirm = true;
+        r.loop();
+        r.req.initConfirm = false;
+        r.in.match.phase = MatchInputs.Phase.RUNNING;
+        r.in.match.started = true;
+        r.req.mode = TeleOpMode.MANUAL;
+        long stop = r.in.turret.rawCounts; // truly on the -200 deg stop
+        double most = 0.0;
+        for (int k = 0; k < 1000; k++) {
+            r.req.ask(Goal.MANUAL, Requests.Source.DRIVER);
+            r.req.fireAsked = r.sup.zero.unproven();
+            long before = r.in.turret.rawCounts;
+            r.loop();
+            double next = before + r.out.turret.power * QbConfig.Turret.SERVO_TOP_SPEED_RAD_PER_S * SuperRig.DT
+                    * TurretZero.COUNTS_PER_RAD;
+            r.in.turret.rawCounts = Math.round(Math.max(stop, next));
+            r.in.turret.rawCountsPerS = (r.in.turret.rawCounts - before) / SuperRig.DT;
+            if (before == stop) {
+                most = Math.max(most, -r.out.turret.power);
+            }
+        }
+        assertTrue("into the stop at " + most, most <= 0.2 + 1e-9);
+        assertTrue(r.sup.zero.valid());
+        assertEquals(TurretZero.STOP_NEG_RAD, r.sup.zero.angleRad(stop), Math.toRadians(2.0));
+        assertFalse(r.sup.rehome.faulted());
+        assertTrue(r.s().turretZeroWrong);
+    }
+
+    /** AUTO's zero is looked at again, tagged there or not: 20 deg out, it is dropped and uses no re-home try. */
+    @Test
+    public void aCarriedZeroTwentyDegreesWrongIsDroppedInTeleOp() {
+        SuperRig r = new SuperRig();
+        TurretZero.Carry c = new TurretZero.Carry();
+        c.valid = true;
+        c.lastRaw = r.in.turret.rawCounts;
+        c.offsetCounts = c.lastRaw;
+        r.sup.zero.acceptHandoff(c, c.lastRaw, 0L);
+        assertTrue(r.sup.zero.untagged());
+        r.state.turretResidRad = Math.toRadians(20.0);
+        r.loop();
+        assertFalse(r.sup.zero.valid());
+        assertTrue(r.s().turretZeroWrong);
+        assertEquals("no failed re-home", 0, r.sup.rehome.tries());
+    }
+
     /** Aimed at a HIVE with fresh frames showing no tag, an unjudged hand zero goes; with no frames, or a tag, never. */
     @Test
     public void aHandZeroThatSeesNothingAtItsAimIsDroppedOnce() {

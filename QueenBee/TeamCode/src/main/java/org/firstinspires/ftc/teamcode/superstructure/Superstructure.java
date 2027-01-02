@@ -124,6 +124,7 @@ public final class Superstructure implements SuperStep {
     private static final double BLIND_DROP_S = 3.0;
     private double blindS;
     private boolean blindDropped;
+    private boolean startZeroWrong;
     private int lastHeld;
     private double wheelOverride = Double.NaN;
     private final TurretZero.Carry carry = new TurretZero.Carry();
@@ -186,6 +187,7 @@ public final class Superstructure implements SuperStep {
         doubtFault = false;
         blindS = 0.0;
         blindDropped = false;
+        startZeroWrong = false;
     }
 
     @Override
@@ -262,6 +264,7 @@ public final class Superstructure implements SuperStep {
         }
         if (init && req.initConfirm && rawValid) {
             zero.confirmAtStop(raw);
+            startZeroWrong = false;
             for (RangeLatch r : ranges) {
                 r.clear();
             }
@@ -284,6 +287,7 @@ public final class Superstructure implements SuperStep {
             turretNow = Double.NaN;
         } else if (zero.valid() && Math.abs(state.turretResidRad) > rehome.tagResidualRad) {
             // INIT, where the re-home does not judge: the confirm was away from the stop
+            startZeroWrong |= zero.untagged();
             zero.invalidate();
             turretNow = Double.NaN;
         } else if (zero.valid() && !Double.isNaN(state.turretResidRad)) {
@@ -488,7 +492,8 @@ public final class Superstructure implements SuperStep {
         r.rawValid = rawValid;
         r.encoderDead = zero.encoderDead();
         r.estAngleRad = zero.oldAngleRad(raw);
-        r.mustMatch = zero.stuck();
+        r.mustMatch = zero.stuck() && !zero.handStalled();
+        r.backOffFirst = zero.stuck() && zero.handStalled();
         r.countsPerS = in.turret.rawCountsPerS;
         r.angleRad = turretNow;
         r.shotPending = fire.state() != SuperState.Fire.IDLE && fire.state() != SuperState.Fire.DONE
@@ -518,6 +523,7 @@ public final class Superstructure implements SuperStep {
         s.rehomeTries = rehome.tries();
         s.turretZeroValid = zero.valid();
         s.turretUntagged = zero.untagged();
+        s.turretZeroWrong = startZeroWrong || zero.handStalled();
         s.turretZeroRad = -zero.offsetCounts() / TURRET_CPR;
     }
 
@@ -660,6 +666,7 @@ public final class Superstructure implements SuperStep {
             blindS += dt;
             if (blindS >= BLIND_DROP_S) {
                 blindDropped = true;
+                startZeroWrong = true;
                 zero.invalidate();
             }
         }

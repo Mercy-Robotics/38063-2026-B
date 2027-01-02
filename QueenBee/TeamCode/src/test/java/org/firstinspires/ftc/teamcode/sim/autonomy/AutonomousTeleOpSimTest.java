@@ -64,6 +64,34 @@ public class AutonomousTeleOpSimTest {
         ran = true;
     }
 
+    /** The likeliest mistake: the turret left on the old stop and confirmed. It recovers, with no shot on that zero. */
+    @Test
+    public void aTurretConfirmedOnTheOldStopStillScoresOnEighteenSeeds() {
+        int scored = 0;
+        double[] worst = {0.0};
+        for (int i = 0; i < SEEDS; i++) {
+            AutonomySim.Run a = AutonomySim.autonomous(FIRST_SEED + i, AutonomySim.Arena.NONE, KineticPort.NONE);
+            a.run.world.placeTurretAtZeroStop();
+            int[] shots = {0};
+            a.run.perLoop(() -> {
+                if (a.run.balls.launcher().launches > shots[0]) {
+                    shots[0] = a.run.balls.launcher().launches;
+                    double err = a.run.runner.robot.state().sup.turretZeroRad
+                            + a.run.runner.robot.inputs().turret.rawCounts
+                            / org.firstinspires.ftc.teamcode.config.generated.QbConfig.Turret.COUNTS_PER_RAD
+                            - a.run.world.turretRad();
+                    worst[0] = Math.max(worst[0], Math.abs(err));
+                }
+            });
+            a.play();
+            AutonomySim.restore();
+            scored += a.made() > 0 ? 1 : 0;
+            System.out.println("old stop seed " + (FIRST_SEED + i) + ": " + a.points() + " pts, " + a.made() + " made");
+        }
+        assertTrue("a shot " + Math.toDegrees(worst[0]) + " deg off", worst[0] < Math.toRadians(6.0));
+        assertTrue(scored + " of " + SEEDS + " seeds made a ball", scored >= 18);
+    }
+
     /** A floor: a robot whose turret or pose is lost makes nothing, and no rule test notices. */
     @Test
     public void autonomousAloneMakesABallOnAtLeastEighteenSeeds() {
