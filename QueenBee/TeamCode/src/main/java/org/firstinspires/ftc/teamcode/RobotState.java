@@ -51,6 +51,8 @@ public final class RobotState {
     public long loopsSinceStart;
     /** {@code TagUpdate.Out.turretResidRad}: NaN unless the tags just measured an unchecked turret zero. */
     public double turretResidRad = Double.NaN;
+    /** {@code TagUpdate.Out.tagView}. */
+    public int tagView;
     /** The drive is sticks-only for the rest of the OpMode (a drive step threw). */
     public boolean sticksOnly;
     /**

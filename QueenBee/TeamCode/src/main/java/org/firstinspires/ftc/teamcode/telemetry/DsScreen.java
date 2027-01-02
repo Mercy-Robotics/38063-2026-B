@@ -306,6 +306,9 @@ public final class DsScreen {
             if (s.zero == SuperState.Zero.UNCONFIRMED) {
                 sb.append(" (hold RS 1 s on the LEFT stop)");
             }
+            if (s.turretUntagged) {
+                sb.append(in.init ? " (set by hand, no tag yet)" : " - TURRET NOT CHECKED BY A TAG");
+            }
             if (in.keptTurretZero) {
                 sb.append(" (AUTO's kept. If on LEFT stop: STOP, INIT)");
             }

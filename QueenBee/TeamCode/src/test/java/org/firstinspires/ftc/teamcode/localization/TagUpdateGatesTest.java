@@ -385,6 +385,49 @@ public class TagUpdateGatesTest {
         assertTrue(Double.isNaN(rig.loc.tagOut().turretResidRad));
     }
 
+    /** One tag still in view counts as seen; a silent or absent camera is no view at all. */
+    @Test
+    public void theTagViewTellsNoTagFromNoCamera() {
+        LocFixtures.Rig rig = ready();
+        after(rig, r -> r.ll.tagCount = 1);
+        assertEquals(1, rig.loc.tagOut().tagView);
+        after(rig, r -> r.ll.tagCount = 0);
+        assertEquals(-1, rig.loc.tagOut().tagView);
+        for (int i = 0; i < 30; i++) {
+            rig.ll.readNs += 20_000_000L; // the copy is newer, the frame is not
+            rig.step(0.02); // no new frame
+        }
+        assertEquals(0, rig.loc.tagOut().tagView);
+        after(rig, r -> r.ll.connected = false);
+        assertEquals(0, rig.loc.tagOut().tagView);
+    }
+
+    /** A good hand zero no tag has judged yet: pose errors and a HIVE side believed wrong never make it look wrong. */
+    @Test
+    public void aGoodHandZeroStaysWhenThePoseOrTheHiveSideIsWrong() {
+        String[] names = {"clean", "30 cm", "heading 5 deg", "side wrong or tipped"};
+        for (int c = 0; c < names.length; c++) {
+            LocFixtures.Rig rig = ready();
+            rig.f.turretZeroUntagged = true;
+            if (c == 1) {
+                rig.odoErrX = 0.3;
+            } else if (c == 2) {
+                rig.odoErrH = 5 * DEG;
+            } else if (c == 3) {
+                rig.hiveAudUpRed = !rig.hiveAudUpRed;
+                rig.hiveAudUpBlue = !rig.hiveAudUpBlue;
+            }
+            boolean agreed = false;
+            for (int i = 0; i < 40; i++) {
+                after(rig, r -> { });
+                double resid = rig.loc.tagOut().turretResidRad;
+                assertTrue(names[c] + ": " + Math.toDegrees(resid), !(Math.abs(resid) > 6 * DEG));
+                agreed |= !Double.isNaN(resid);
+            }
+            assertTrue("the clean view agrees", c != 0 || agreed);
+        }
+    }
+
     /** A pose locked by the unchecked zero agrees with it, so it can't check it. */
     @Test
     public void aPoseLockedByTheZeroDoesNotCheckIt() {

@@ -123,7 +123,7 @@ public class QbAuto extends OpMode {
         private void show() {
             beginScreen();
             if (phase() == MatchInputs.Phase.INIT) {
-                op.telemetry.addLine(AutoDisplay.turretLine(robot.state().sup));
+                op.telemetry.addLine(AutoDisplay.turretLine(robot.state().sup, true));
                 op.telemetry.addLine("Alliance " + alliance + " (X blue, B red)");
                 op.telemetry.addLine(source.choiceTitle() + " (D-pad up/down)");
                 healthLines();
@@ -134,6 +134,9 @@ public class QbAuto extends OpMode {
                         .append(' ').append(source.executor().status().name())
                         .append("\nplans ").append(source.director().plansUsed)
                         .append("  fallbacks ").append(source.director().fallbacksUsed);
+                if (robot.state().sup.turretUntagged) {
+                    runText.append('\n').append(AutoDisplay.turretLine(robot.state().sup, false));
+                }
                 if (robot.state().loc.driveHold) {
                     runText.append("\nAUTO HOLD: ").append(robot.state().loc.holdReason.name())
                             .append(" (robot will not drive)");

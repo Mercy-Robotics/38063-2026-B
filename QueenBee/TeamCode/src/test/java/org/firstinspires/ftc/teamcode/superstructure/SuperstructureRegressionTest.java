@@ -817,6 +817,66 @@ public class SuperstructureRegressionTest {
     }
 
     /** The driver's reverse stalls once; let go, and COLLECT feeds again without another press. */
+    /** Aimed at a HIVE with fresh frames showing no tag, an unjudged hand zero goes; with no frames, or a tag, never. */
+    @Test
+    public void aHandZeroThatSeesNothingAtItsAimIsDroppedOnce() {
+        for (int view : new int[] {0, 1, -1}) {
+            SuperRig r = new SuperRig();
+            r.req.initConfirm = true;
+            r.loop();
+            r.req.initConfirm = false;
+            r.in.match.phase = MatchInputs.Phase.RUNNING;
+            r.in.match.started = true;
+            r.req.mode = TeleOpMode.AUTO_SCORE;
+            r.state.shot.feasible = true;
+            r.state.shot.turretRad = TurretZero.STOP_POS_RAD - 0.3; // the turret is turned there by hand: at its aim
+            for (int k = 0; k < 30; k++) {
+                r.in.turret.rawCounts -= Math.round(0.01 * TurretZero.COUNTS_PER_RAD);
+                r.loop();
+            }
+            r.state.shot.hoodRad = 1.0;
+            r.state.shot.wheelRadPerS = 200.0;
+            r.state.tagView = view;
+            for (int k = 0; k < 250; k++) {
+                r.req.ask(Goal.SCORE, Requests.Source.DRIVER);
+                r.loop();
+            }
+            assertEquals("view " + view + " dead " + r.sup.zero.encoderDead() + " power " + r.out.turret.power + " zero " + r.sup.zero.event(), view < 0, !r.sup.zero.valid());
+        }
+    }
+
+    /** The same on a hand zero no tag or movement has borne out: never over the cap, and gone in about a second. */
+    @Test
+    public void anUnpluggedEncoderOnAnUnprovenHandZeroIsCutAtTheCap() {
+        SuperRig r = new SuperRig();
+        r.req.initConfirm = true;
+        r.loop();
+        r.req.initConfirm = false;
+        r.in.match.phase = MatchInputs.Phase.RUNNING;
+        r.in.match.started = true;
+        r.req.mode = TeleOpMode.MANUAL;
+        double poweredS = 0.0;
+        double most = 0.0;
+        for (int k = 0; k < 500 && r.sup.zero.valid(); k++) { // up to the drop; the re-home comes next
+            r.req.ask(Goal.MANUAL, Requests.Source.DRIVER);
+            r.req.fireAsked = true;
+            r.loop();
+            most = Math.max(most, Math.abs(r.out.turret.power));
+            poweredS += Math.abs(r.out.turret.power) > 0.0 ? SuperRig.DT : 0.0;
+        }
+        assertTrue("the turret was never driven", poweredS > 0.5);
+        assertTrue("power " + most, most <= 0.2 + 1e-9);
+        assertTrue("powered for " + poweredS + " s with no counts", poweredS <= 1.2);
+        assertFalse(r.sup.zero.valid());
+        for (int k = 0; k < 1000; k++) { // the re-home, and whatever it sets from a dead count
+            r.req.ask(Goal.MANUAL, Requests.Source.DRIVER);
+            r.req.fireAsked = true;
+            r.loop();
+        }
+        assertEquals("a dead encoder ends powerless", 0.0, r.out.turret.power, 0.0);
+        assertFalse(r.sup.zero.valid());
+    }
+
     @Test
     public void theIndexerFeedsAgainAfterAStalledReverseIsLetGo() {
         SuperRig r = new SuperRig();

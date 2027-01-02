@@ -209,6 +209,8 @@ public final class SuperState {
     public double liftSpeedMps;
 
     public boolean turretZeroValid;
+    /** A hand zero no tag has agreed with. */
+    public boolean turretUntagged;
     /** Turret angle at raw count 0 (rad). */
     public double turretZeroRad;
     public boolean liftZeroValid;
@@ -268,6 +270,7 @@ public final class SuperState {
         liftM = 0.0;
         liftSpeedMps = 0.0;
         turretZeroValid = false;
+        turretUntagged = false;
         turretZeroRad = 0.0;
         liftZeroValid = false;
         liftZeroCounts = 0L;
@@ -350,6 +353,7 @@ public final class SuperState {
         r.putDouble(liftM);
         r.putDouble(liftSpeedMps);
         r.putBool(turretZeroValid);
+        r.putBool(turretUntagged);
         r.putDouble(turretZeroRad);
         r.putBool(liftZeroValid);
         r.putLong(liftZeroCounts);
@@ -404,6 +408,7 @@ public final class SuperState {
         liftM = r.getDouble();
         liftSpeedMps = r.getDouble();
         turretZeroValid = r.getBool();
+        turretUntagged = r.getBool();
         turretZeroRad = r.getDouble();
         liftZeroValid = r.getBool();
         liftZeroCounts = r.getLong();

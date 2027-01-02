@@ -39,8 +39,17 @@ public class AutoConfirmSimTest {
             Run before = new Run(choice, false, false);
             before.play(15.0);
             Run now = new Run(choice, true, true);
-            assertEquals("Turret confirmed.", AutoDisplay.turretLine(now.r.robot.state().sup));
+            // on the stop the camera may face no tag in INIT
+            assertTrue(AutoDisplay.turretLine(now.r.robot.state().sup, true)
+                    .matches("Turret confirmed\\.|Turret set by hand, no tag yet\\."));
+            double[] tagS = {Double.NaN};
+            now.each = () -> {
+                if (Double.isNaN(tagS[0]) && !now.r.robot.state().sup.turretUntagged) {
+                    tagS[0] = now.src.matchTimeS();
+                }
+            };
             now.play(15.0);
+            System.out.println("AUTO choice " + choice + " a tag agreed at " + tagS[0] + " s");
             System.out.println("AUTO choice " + choice + " first shot, s: on -200 unconfirmed " + before.firstShotS
                     + ", on +200 confirmed " + now.firstShotS);
             assertEquals("choice " + choice, PRELOADS, now.shots());
@@ -52,7 +61,7 @@ public class AutoConfirmSimTest {
     @Test
     public void unconfirmedOnTheStartStopNothingIsFiredBeforeTheReHomeFindsTheZero() {
         Run run = new Run(0, true, false);
-        assertTrue(AutoDisplay.turretLine(run.r.robot.state().sup).startsWith("TURRET NOT CONFIRMED"));
+        assertTrue(AutoDisplay.turretLine(run.r.robot.state().sup, true).startsWith("TURRET NOT CONFIRMED"));
         run.play(29.0);
         System.out.println("AUTO unconfirmed on +200: zero at " + run.zeroS + " s, first shot " + run.firstShotS);
         assertTrue("the re-home never finished", !Double.isNaN(run.zeroS) && run.zeroS < 25.0);
@@ -102,6 +111,7 @@ public class AutoConfirmSimTest {
             int[] shots = {0};
             run.each = () -> {
                 SuperState s = run.r.robot.state().sup;
+                if ((run.k++ % 100) == 0) System.out.println("T " + run.src.matchTimeS() + " err " + run.errorDeg() + " untag " + s.turretUntagged + " zero " + s.zero + " rh " + s.rehome + " tries " + s.rehomeTries + " poseH " + Math.toDegrees(run.r.robot.state().headingRad) + " trueH " + Math.toDegrees(run.r.world.chassis.headingRad) + " x " + run.r.robot.state().xM + "/" + run.r.world.chassis.xM + " y " + run.r.robot.state().yM + "/" + run.r.world.chassis.yM + " tur " + Math.toDegrees(run.r.world.turretRad()));
                 double truth = Math.toDegrees(run.r.world.turretRad());
                 if (run.shots() > shots[0] && (!s.turretZeroValid || Math.abs(run.errorDeg()) > 6.0)) {
                     wrongShots[0]++;
@@ -183,6 +193,7 @@ public class AutoConfirmSimTest {
                     - r.world.turretRad());
         }
 
+        int k;
         int shots() {
             return r.world.balls().launcher().launches;
         }

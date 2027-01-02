@@ -120,6 +120,10 @@ public final class Superstructure implements SuperStep {
     private double lastLiftCmd;
     private double lastTurretCmd;
     private double rehomedS;
+    private static final double BLIND_AIM_RAD = Math.toRadians(5.0);
+    private static final double BLIND_DROP_S = 3.0;
+    private double blindS;
+    private boolean blindDropped;
     private int lastHeld;
     private double wheelOverride = Double.NaN;
     private final TurretZero.Carry carry = new TurretZero.Carry();
@@ -180,6 +184,8 @@ public final class Superstructure implements SuperStep {
         closeWaitSinceS = Double.NaN;
         gateRetries = 0;
         doubtFault = false;
+        blindS = 0.0;
+        blindDropped = false;
     }
 
     @Override
@@ -263,7 +269,8 @@ public final class Superstructure implements SuperStep {
         }
         zero.update(raw, rawValid, in.turret.rawCountsPerS / TURRET_CPR, lastTurretCmd, dt, ctx.dtS);
         double turretNow = zero.valid() && rawValid ? zero.angleRad(raw) : Double.NaN;
-        rehomeArgs.tagResidualRad = state.turretResidRad;
+        // a hand zero the tags refute is dropped below: it is no failed re-home and uses no try
+        rehomeArgs.tagResidualRad = zero.untagged() ? Double.NaN : state.turretResidRad;
         fillRehome(in, s, started && !degraded.disableTurret, raw, rawValid, turretNow, t, dt);
         rehome.update(rehomeArgs);
         if (rehome.setNow()) {
@@ -350,6 +357,7 @@ public final class Superstructure implements SuperStep {
         fillAim(state, req, s, g, t, turretNow, hoodValid);
         aim.update(aimArgs);
         s.aim = aim.state();
+        watchBlindHandZero(state, turretNow, started, dt);
 
         fillFire(state, req, s, g, t, ctx.dtS); // the gate servo turns in real time
         fireArgs.batteryV = in.hub.batteryV;
@@ -509,6 +517,7 @@ public final class Superstructure implements SuperStep {
         s.rehome = rehome.state();
         s.rehomeTries = rehome.tries();
         s.turretZeroValid = zero.valid();
+        s.turretUntagged = zero.untagged();
         s.turretZeroRad = -zero.offsetCounts() / TURRET_CPR;
     }
 
@@ -636,6 +645,24 @@ public final class Superstructure implements SuperStep {
     private static boolean autoShot(Requests req, Goal g) {
         return req.fireAsked && req.fireMode == FireMode.AUTO_SCORE
                 && (g == Goal.HOLD || (g == Goal.PARK && req.parkedAtSpot));
+    }
+
+    /**
+     * A hand zero no tag has agreed with, the turret aimed at a HIVE, and the camera's fresh frames show no tag: the
+     * turret may be pointing elsewhere. Once an OpMode it is dropped, and the turret re-homes.
+     */
+    private void watchBlindHandZero(RobotState state, double turretNow, boolean started, double dt) {
+        boolean atAim = aim.hasSetpoints() && !aimArgs.preset && aimArgs.piece != BallType.OWN_NECTAR
+                && Math.abs(turretNow - aim.turretCmdRad()) <= BLIND_AIM_RAD; // OWN_NECTAR may aim at a FLOWER
+        if (!zero.untagged() || state.tagView > 0) {
+            blindS = 0.0;
+        } else if (started && !blindDropped && atAim && state.tagView < 0) {
+            blindS += dt;
+            if (blindS >= BLIND_DROP_S) {
+                blindDropped = true;
+                zero.invalidate();
+            }
+        }
     }
 
     private void fillAim(RobotState state, Requests req, SuperState s, Goal g, double t, double turretNow,

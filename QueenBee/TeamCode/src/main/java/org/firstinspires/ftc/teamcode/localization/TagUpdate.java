@@ -20,8 +20,22 @@ import org.firstinspires.ftc.teamcode.subsystems.Vision;
  * seed refinement, or the first lock while LOST. Field frame F, SI; the estimator takes FTC-frame inches.
  */
 public final class TagUpdate {
-    /** A hand zero this far from what a tag shows is wrong (TurretRehome.tagResidualRad). */
+    /** A hand zero this far from what the tags show is wrong (TurretRehome.tagResidualRad). */
     private static final double HAND_ZERO_OFF_RAD = 0.105;
+    private static final double HAND_ZERO_WILD_RAD = 0.52; // no pose error a good zero meets makes this [est]
+    private static final double WITNESS_TURRET_RAD = 0.26;
+    private static final double WITNESS_PLACE_M = 0.5;
+    private double witnessErr = Double.NaN;
+    private double witnessTurret;
+    private double witnessX;
+    private double witnessY;
+    private static final double HAND_SIGMAS = 3.0;
+    private static final double HAND_ELEVATION_RAD = 0.07;
+    private int handTags;
+    private double handRangeM;
+    private static final long VIEW_FRESH_NS = 300_000_000L;
+    private long viewKey;
+    private long viewNs;
     /** The tag limits (SI). */
     public static final class Params {
         public boolean enabled = true;
@@ -142,6 +156,8 @@ public final class TagUpdate {
         public int tagsSolved;
         /** True turret angle minus the one an unchecked zero gives (rad), once enough frames agree; else NaN. */
         public double turretResidRad = Double.NaN;
+        /** 1: a fresh frame shows a known tag; -1: fresh and shows none; 0: no fresh AprilTag frame. */
+        public int tagView;
 
         void clear() {
             reason = RejectReason.NONE;
@@ -159,6 +175,7 @@ public final class TagUpdate {
             iterations = 0;
             tagsSolved = 0;
             turretResidRad = Double.NaN;
+            tagView = 0;
         }
     }
 
@@ -306,6 +323,7 @@ public final class TagUpdate {
         hives = in.hives;
         zeroInPose = !in.turretZeroChecked && in.turretZeroValid && (zeroInPose || ctx.lost);
         vision.update(in.limelight);
+        out.tagView = tagView(in.limelight);
         RejectReason r = gate(in, vision, oh, mh, rl, u, est, ctx, out, rec);
         out.reason = r;
         if (r != RejectReason.NONE && r != RejectReason.HEADING_JUMP) {
@@ -351,19 +369,37 @@ public final class TagUpdate {
         int n = Math.min(ll.tagCount, LimelightInputs.MAX_TAGS);
         // an unchecked zero can be far off: point the camera at the tags first, or nothing below can fit them
         boolean checkZero = !in.turretZeroChecked && !zeroInPose;
-        double zeroErr = checkZero ? turretErrorRad(ll, n) : 0.0;
-        mech.turretRad += zeroErr;
-        if (in.turretZeroUntagged && !checkZero && !in.signals.headingSuspect && anyKnownTag(ll, n)) {
-            double err = turretErrorRad(ll, n);
-            zeroFrames.expire(tCap, p.firstLockWindowS);
-            zeroFrames.add(tCap, 0.0, 0.0, err);
-            if (zeroFrames.agree(p.zeroFrames, 1.0, p.zeroAgreeRad)) {
-                out.turretResidRad = err;
-            }
-            if (Math.abs(err) > HAND_ZERO_OFF_RAD) {
-                return RejectReason.CAMERA_POSE_UNKNOWN; // no pose through a turret angle that may be wrong
+        double zeroErr = checkZero ? turretErrorRad(ll, largestTag(ll, n)) : 0.0;
+        // A hand zero, judged by one tag's bearing. Within 6 deg on a pose sure to 6 deg confirms it. Beyond both 6 deg
+        // and the pose's 3 sigma it drops it: in INIT at once, on a placed robot; in a match the same error must also
+        // show from another place or turret angle, as the pose's own error would too from one.
+        boolean hand = in.turretZeroUntagged && !checkZero && !ctx.lost && !in.signals.headingSuspect;
+        double handErr = Double.NaN;
+        if (hand) {
+            // an assumed HIVE side counts: only a right turret angle could confirm it, and the tag's height checks it
+            int best = handTag(ll, n, tCap);
+            if (best >= 0) {
+                handErr = turretErrorRad(ll, best);
+                double[] pc = u.matrix();
+                double posRad = Math.sqrt(Math.max(pc[0], pc[4])) / handRangeM;
+                double headRad = Math.sqrt(pc[8] + p.headFloorRad * p.headFloorRad);
+                double sigma = HAND_SIGMAS * StrictMath.hypot(posRad, headRad);
+                if (elevationFits(ll, best)) {
+                    if (Math.abs(handErr) <= HAND_ZERO_OFF_RAD) {
+                        if (sigma <= HAND_ZERO_OFF_RAD) {
+                            noteZero(out, tCap, handErr);
+                        }
+                    } else if (Math.abs(handErr) > sigma) {
+                        boolean twoTagsFar = handTags >= 2 && Math.abs(handErr) > HAND_ZERO_WILD_RAD;
+                        if (!ctx.running || twoTagsFar || seenElsewhere(handErr)) {
+                            noteZero(out, tCap, handErr);
+                        }
+                        return RejectReason.CAMERA_POSE_UNKNOWN; // no fix through what the pose can't explain
+                    }
+                }
             }
         }
+        mech.turretRad += zeroErr;
         int left = fit.begin(ll, n, pred3[0], pred3[1], pred3[2], mech.turretRad, mech.liftM, tCap);
         if (left == 0) {
             return RejectReason.UNKNOWN_TAG;
@@ -449,13 +485,19 @@ public final class TagUpdate {
             if (obs.count >= 2 && Math.sqrt(sThetaPred * sThetaPred + camVar) <= p.zeroMaxSigmaRad
                     && !in.signals.headingSuspect && dx * dx + dy * dy <= p.zeroPoseM * p.zeroPoseM) {
                 double err = Angles.normalize(zeroErr + res.hRad - prH);
-                zeroFrames.expire(tCap, p.firstLockWindowS);
-                zeroFrames.add(tCap, 0.0, 0.0, err);
-                if (zeroFrames.agree(p.zeroFrames, 1.0, p.zeroAgreeRad)) {
-                    out.turretResidRad = err;
-                }
+                noteZero(out, tCap, err);
             }
             return RejectReason.CAMERA_POSE_UNKNOWN;
+        }
+        if (hand && ctx.running && obs.count >= 2 && !Double.isNaN(handErr)) {
+            double dx = res.xM - prX;
+            double dy = res.yM - prY;
+            boolean full = res.mode == TagSolver.Mode.FULL; // any other holds the heading, so it can't show the turret
+            double camVar = full ? res.cov9[8] : Math.max(cov[0], cov[4]) / (res.avgRangeM * res.avgRangeM);
+            if (Math.sqrt(sThetaPred * sThetaPred + camVar) <= p.zeroMaxSigmaRad
+                    && dx * dx + dy * dy <= p.zeroPoseM * p.zeroPoseM) {
+                noteZero(out, tCap, full ? Angles.normalize(res.hRad - prH) : handErr);
+            }
         }
 
         // the std devs to send; in XY mode the heading is held at the prediction
@@ -464,7 +506,8 @@ public final class TagUpdate {
         double vTerm = Double.isNaN(speed) ? 0.0 : speed * p.sigmaTimeS;
         sx = Math.max(Math.sqrt(sx * sx + vTerm * vTerm), p.posFloorM);
         sy = Math.max(Math.sqrt(sy * sy + vTerm * vTerm), p.posFloorM);
-        boolean full = res.mode == TagSolver.Mode.FULL;
+        // no heading through an unproven turret angle: the pose would absorb its error and then agree with it
+        boolean full = res.mode == TagSolver.Mode.FULL && !in.turretZeroUntagged;
         if (full && p.headingJumpEnabled && ctx.running) {
             double limit = in.match.opModeKind == MatchInputs.Kind.AUTO ? p.headingJumpAutoRad : p.headingJumpTeleopRad;
             out.demoted = Math.abs(Angles.normalize(res.hRad - prH)) > limit;
@@ -518,29 +561,75 @@ public final class TagUpdate {
         pred3[2] = Angles.normalize(pred3[2] + ctx.estOffHRad);
     }
 
-    /** The turret turn (rad) that points the camera at the largest known tag as it was seen, from {@link #pred3}. */
-    private static boolean anyKnownTag(LimelightInputs ll, int n) {
-        for (int i = 0; i < n; i++) {
-            if (TagMap.valid(ll.tagId[i])) {
-                return true;
-            }
+    private int tagView(LimelightInputs ll) {
+        if (ll.frameKey != viewKey) {
+            viewKey = ll.frameKey;
+            viewNs = ll.readNs;
         }
-        return false;
+        if (!ll.connected || ll.pipeline != p.aprilTagPipeline || ll.readNs - viewNs > VIEW_FRESH_NS) {
+            return 0;
+        }
+        return ll.valid && largestTag(ll, Math.min(ll.tagCount, LimelightInputs.MAX_TAGS)) >= 0 ? 1 : -1;
     }
 
-    private double turretErrorRad(LimelightInputs ll, int n) {
+    /** The same bearing error was seen before from a clearly other turret angle or robot place. */
+    private boolean seenElsewhere(double err) {
+        if (Double.isNaN(witnessErr) || Math.abs(Angles.normalize(err - witnessErr)) > p.zeroAgreeRad) {
+            witnessErr = err;
+            witnessTurret = mech.turretRad;
+            witnessX = pred3[0];
+            witnessY = pred3[1];
+            return false;
+        }
+        return Math.abs(mech.turretRad - witnessTurret) >= WITNESS_TURRET_RAD
+                || StrictMath.hypot(pred3[0] - witnessX, pred3[1] - witnessY) >= WITNESS_PLACE_M;
+    }
+
+    private void noteZero(Out out, long tCap, double err) {
+        zeroFrames.expire(tCap, p.firstLockWindowS);
+        zeroFrames.add(tCap, 0.0, 0.0, err);
+        if (zeroFrames.agree(p.zeroFrames, 1.0, p.zeroAgreeRad)) {
+            out.turretResidRad = err;
+        }
+    }
+
+    private static int largestTag(LimelightInputs ll, int n) {
         int best = -1;
         for (int i = 0; i < n; i++) {
             if (TagMap.valid(ll.tagId[i]) && (best < 0 || ll.taPct[i] > ll.taPct[best])) {
                 best = i;
             }
         }
-        if (best < 0) {
+        return best;
+    }
+
+    /** The largest tag of a HIVE whose side is believed and that is not mid-TIP (-1: none); counts them all. */
+    private int handTag(LimelightInputs ll, int n, long tCap) {
+        int best = -1;
+        handTags = 0;
+        for (int i = 0; i < n; i++) {
+            if (!TagMap.valid(ll.tagId[i])) {
+                continue;
+            }
+            int hive = TagMap.hiveOf(ll.tagId[i]);
+            if (hives.confidence(hive) >= HiveModel.ASSUMED && !hives.midTip(hive, tCap)) {
+                handTags++;
+                if (best < 0 || ll.taPct[i] > ll.taPct[best]) {
+                    best = i;
+                }
+            }
+        }
+        return best;
+    }
+
+    /** The turret turn (rad) that points the camera at tag {@code i} as it was seen, from {@link #pred3}. */
+    private double turretErrorRad(LimelightInputs ll, int i) {
+        if (i < 0) {
             return 0.0;
         }
-        TagMap.center(ll.tagId[best], hives.audUp(TagMap.hiveOf(ll.tagId[best])), pt3);
-        double ry = -StrictMath.tan(Vision.txRad(ll, best));
-        double rz = StrictMath.tan(Vision.tyRad(ll, best));
+        TagMap.center(ll.tagId[i], hives.audUp(TagMap.hiveOf(ll.tagId[i])), pt3);
+        double ry = -StrictMath.tan(Vision.txRad(ll, i));
+        double rz = StrictMath.tan(Vision.tyRad(ll, i));
         double err = 0.0;
         for (int k = 0; k < 4; k++) { // the lens moves a little with the turret
             chain.cameraInField(pred3[0], pred3[1], pred3[2], mech.turretRad + err, mech.liftM, 0.0, cam);
@@ -548,7 +637,18 @@ public final class TagUpdate {
             double seen = StrictMath.atan2(r[3] + r[4] * ry + r[5] * rz, r[0] + r[1] * ry + r[2] * rz);
             err += Angles.normalize(StrictMath.atan2(pt3[1] - cam.yM, pt3[0] - cam.xM) - seen);
         }
+        handRangeM = StrictMath.hypot(pt3[0] - cam.xM, pt3[1] - cam.yM);
         return Angles.normalize(err);
+    }
+
+    /** After {@link #turretErrorRad}: the tag is seen as high as the believed HIVE side puts it. */
+    private boolean elevationFits(LimelightInputs ll, int i) {
+        double ry = -StrictMath.tan(Vision.txRad(ll, i));
+        double rz = StrictMath.tan(Vision.tyRad(ll, i));
+        double[] r = cam.r;
+        double seen = StrictMath.atan2(r[6] + r[7] * ry + r[8] * rz,
+                StrictMath.hypot(r[0] + r[1] * ry + r[2] * rz, r[3] + r[4] * ry + r[5] * rz));
+        return Math.abs(seen - StrictMath.atan2(pt3[2] - cam.zM, handRangeM)) <= HAND_ELEVATION_RAD;
     }
 
     /** Reports the tilt-state fit of one HIVE's tags, and says why they may not be used. */

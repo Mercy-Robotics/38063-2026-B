@@ -21,9 +21,12 @@ import org.firstinspires.ftc.teamcode.math.Pose2;
  */
 public final class AutoDisplay {
     /** The first line of AUTO's INIT screen: the hand confirm is the only quick turret zero AUTO has. */
-    public static String turretLine(SuperState sup) {
+    public static String turretLine(SuperState sup, boolean init) {
         if (sup.zero == SuperState.Zero.INVALID) {
             return "TURRET CONFIRM REFUSED: the tags or the encoder disagree. Turn it LEFT to its stop, hold RS again.";
+        }
+        if (sup.turretUntagged) {
+            return init ? "Turret set by hand, no tag yet." : "TURRET NOT CHECKED BY A TAG";
         }
         return sup.zero == SuperState.Zero.VALID ? "Turret confirmed."
                 : "TURRET NOT CONFIRMED: turn it LEFT (counter-clockwise from above) to its stop, lift DOWN, hold RS 1 s."

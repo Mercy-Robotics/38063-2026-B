@@ -439,6 +439,7 @@ public final class Robot {
         QbLocalizer q = loc.localizer();
         LocSignals sig = loc.signals();
         state.turretResidRad = q.tagOut().turretResidRad;
+        state.tagView = q.tagOut().tagView;
         state.xM = p.xM;
         state.yM = p.yM;
         state.headingRad = p.headingRad;
