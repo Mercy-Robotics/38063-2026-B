@@ -42,12 +42,12 @@ abstract class RobotRunner implements MatchSource {
 
         void pick(Alliance a) {
             picked = a;
-            pickedNs = System.nanoTime();
+            pickedNs = MonotonicClock.INSTANCE.nowNs();
         }
 
         /** The pick, or null with none or an old one. */
         Alliance current() {
-            return (System.nanoTime() - pickedNs) * 1e-9 <= MAX_AGE_S ? picked : null;
+            return (MonotonicClock.INSTANCE.nowNs() - pickedNs) * 1e-9 <= MAX_AGE_S ? picked : null;
         }
 
         /** QB Auto's INIT, every loop: X is BLUE, B is RED, and a press is a pick. */
