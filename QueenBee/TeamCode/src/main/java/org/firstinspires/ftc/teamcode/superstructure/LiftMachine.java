@@ -135,7 +135,8 @@ public final class LiftMachine {
         power = 0.0;
         double t = in.tS;
         if (in.fresh && in.upSent && t > lastS) {
-            pushS += Math.min(t - lastS, 0.05); // a long loop may have sent the power only at its end
+            // capped: one long loop, which may have sent the power only at its end, cannot prove no counts alone
+            pushS += Math.min(t - lastS, rezeroProbeS / 2.0);
         }
         lastS = t;
         if (in.initConfirm && !in.started && in.fresh) {

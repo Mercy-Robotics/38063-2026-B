@@ -90,6 +90,19 @@ public class LiftMachineTest {
         assertEquals(0.0, m.power(), 0.0);
     }
 
+    /** The push is a travel limit too: slow loops must not stretch it. */
+    @Test
+    public void slowLoopsDoNotLengthenTheUpwardPush() {
+        in.started = true;
+        double pushed = 0.0;
+        for (double t = 0.0; t < 5.0; t += 0.15) {
+            at(t);
+            pushed += m.power() > 0.0 ? 0.15 : 0.0;
+        }
+        assertTrue(m.noCounts());
+        assertTrue("pushed " + pushed, pushed <= m.rezeroProbeS + 0.15);
+    }
+
     @Test
     public void aRaiseWithNoCountsDropsTheConfirmedZeroAndIsNotDown() {
         in.initConfirm = true;
