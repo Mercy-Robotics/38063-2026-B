@@ -5,6 +5,7 @@ import static org.junit.Assert.assertTrue;
 import org.firstinspires.ftc.teamcode.core.KineticPort;
 import org.firstinspires.ftc.teamcode.game.Alliance;
 import org.firstinspires.ftc.teamcode.sim.ball.Ball;
+import org.firstinspires.ftc.teamcode.sim.ball.IntakeCapture;
 import org.firstinspires.ftc.teamcode.sim.ball.Referee;
 import org.firstinspires.ftc.teamcode.sim.teleop.DriverPolicy;
 import org.firstinspires.ftc.teamcode.sim.teleop.TeleOpRun;
@@ -33,6 +34,9 @@ public class PileSimTest {
         double halfWindowM = Double.NaN;
         /** Every this many-th ball of the pile is our NECTAR (0: none). */
         int nectarEvery;
+        double leastMarginMs = Double.NaN;
+        int opened;
+        int late;
         /** Loose balls 0.3 m apart instead of the dense pile. */
         boolean spread;
 
@@ -89,6 +93,17 @@ public class PileSimTest {
         check(s);
     }
 
+    /**
+     * From the roller too slow to pull until the fourth ball has left room for a fifth at the mouth (ms; negative: the
+     * roller still pulled). "shut": no room ever opened. "-": no fourth ball.
+     */
+    private static String margin(double[] m) {
+        if (Double.isNaN(m[1])) {
+            return Double.isNaN(m[0]) ? "-" : "shut";
+        }
+        return Double.isNaN(m[0]) ? "rollerOn" : String.valueOf(Math.round(1000.0 * (m[1] - m[0])));
+    }
+
     private static void check(Scene s) {
         int[] n = new int[4]; // runs with a fifth ball or a G407, overcounts, runs that reach four, sum of most (cap 4)
         for (int aboard = 0; aboard <= 2; aboard++) {
@@ -97,7 +112,8 @@ public class PileSimTest {
             }
         }
         System.out.println("SUM " + s.name + " fifth " + n[0] + " overcount " + n[1] + " reach4 " + n[2] + " of 30, aboard "
-                + n[3] + " of 120");
+                + n[3] + " of 120, room opened in " + s.opened + " runs, roller still pulling in " + s.late
+                + ", least margin " + s.leastMarginMs + " ms");
         assertTrue("runs with a fifth ball or a G407: " + n[0], n[0] == 0);
         assertTrue("runs with a count above what is aboard: " + n[1], n[1] == 0);
         assertTrue("runs that reach four: " + n[2] + " < " + s.minReach, n[2] >= s.minReach);
@@ -146,6 +162,8 @@ public class PileSimTest {
         });
         final int[] most = {0, 0}; // balls aboard, the robot's count at that moment
         final double[] t = {Double.NaN, 0.0, 0.0}; // fourth aboard, loops, last time
+        // after the fourth: when the roller could no longer pull, and when the mouth had room for a fifth
+        final double[] m = {Double.NaN, Double.NaN};
         run.perLoop(() -> {
             double now = run.sinceStartS();
             int ctl = run.balls.controlled();
@@ -158,6 +176,16 @@ public class PileSimTest {
             if (ctl >= 4 && Double.isNaN(t[0])) {
                 t[0] = now;
             }
+            if (ctl >= 4 && run.balls.path().count() > 0) {
+                if (Double.isNaN(m[0]) && run.world.intake.rateRadPerS / run.world.intake.freeRadPerS
+                        * org.firstinspires.ftc.teamcode.config.generated.QbConfig.Intake.ROLLER_SURFACE_SPEED_MPS < IntakeCapture.MIN_ROLLER_MPS) {
+                    m[0] = now;
+                }
+                Ball back = run.balls.path().ball(run.balls.path().count() - 1);
+                if (Double.isNaN(m[1]) && back.s >= 2.0 * back.radius()) {
+                    m[1] = now;
+                }
+            }
         });
         run.init(Scenarios.TELEOP_INIT_S);
         run.start();
@@ -167,8 +195,14 @@ public class PileSimTest {
         int count = run.sup().heldCount;
         int fouls = run.balls.referee().fouls(Referee.Rule.G407);
         System.out.printf("PILE %s seed %d aboard %d most %d countThen %d end %d count %d%s g407 %d collected %d "
-                + "fourthAtS %.2f loopMs %.1f%n", s.name, seed, aboard, most[0], most[1], end, count,
-                run.sup().countKnown ? "" : "?", fouls, run.balls.capture().captured, t[0], 1000.0 * t[2] / t[1]);
+                + "fourthAtS %.2f loopMs %.1f marginMs %s%n", s.name, seed, aboard, most[0], most[1], end, count,
+                run.sup().countKnown ? "" : "?", fouls, run.balls.capture().captured, t[0], 1000.0 * t[2] / t[1], margin(m));
+        if (!Double.isNaN(m[1])) {
+            double ms = Double.isNaN(m[0]) ? -1000.0 : 1000.0 * (m[1] - m[0]);
+            s.leastMarginMs = Double.isNaN(s.leastMarginMs) ? ms : Math.min(s.leastMarginMs, ms);
+            s.late += ms <= 0.0 ? 1 : 0;
+            s.opened++;
+        }
         n[0] += most[0] > 4 || fouls > 0 ? 1 : 0;
         n[1] += count > end ? 1 : 0;
         n[2] += most[0] >= 4 ? 1 : 0;

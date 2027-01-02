@@ -558,6 +558,7 @@ public final class Superstructure implements SuperStep {
         x.s2Read = in.hub.chBulkOk;
         x.s2Blocked = in.hub.chBulkOk && mech.indexer.s2Blocked(); // an old reading shows no ball
         x.rollerTicks = eh.stale() ? Double.NaN : in.indexer.rollerCounts;
+        x.intakeTicks = eh.stale() ? Double.NaN : in.intake.rollerCounts;
         x.feeding = fire.state() == SuperState.Fire.FEED_ONE;
         x.overCurrent = in.intake.overCurrent || in.indexer.overCurrent;
         x.reverseRoller = g == Goal.EJECT_ROLLER;
@@ -863,6 +864,9 @@ public final class Superstructure implements SuperStep {
         }
         if (s.index == SuperState.Index.COLLECTING) {
             led |= SuperState.LED_COLLECTING;
+        }
+        if (index.heldByLimit()) {
+            led |= SuperState.LED_INTAKE_HELD;
         }
         boolean fault = s.gateFault || s.s2Fault || shovel.faulted() || rehome.faulted();
         for (boolean latched : s.rangeLatch) {

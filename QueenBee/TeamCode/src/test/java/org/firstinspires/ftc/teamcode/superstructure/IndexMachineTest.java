@@ -98,6 +98,66 @@ public class IndexMachineTest {
     }
 
     @Test
+    public void fiveBallsCloseTogetherCountFourAndStopTheIntake() {
+        known(0);
+        in.collect = true;
+        for (int i = 0; i < 5; i++) {
+            pass(BallType.POLLEN, m.pass.passLenPollenTicks);
+        }
+        assertEquals(4, s.heldCount);
+        step();
+        assertEquals(0.0, m.intakePower(), 0.0);
+    }
+
+    @Test
+    public void aBallThatStaysOnS1IsCountedOnce() {
+        known(0);
+        in.collect = true;
+        in.s1PassStart = true;
+        step();
+        for (int i = 0; i < 100; i++) {
+            in.s1Present = true;
+            step();
+        }
+        assertEquals(1, s.heldCount);
+        assertEquals(0, m.hidden());
+    }
+
+    @Test
+    public void aPassLongerThanItsBallRaisesTheLimitButNotTheCount() {
+        known(2);
+        in.collect = true;
+        in.intakeTicks = 0.0;
+        step();
+        in.s1PassStart = true;
+        step();
+        assertEquals(3, s.heldCount);
+        assertEquals("the intake holds while the last ball but one passes", 0.0, m.intakePower(), 0.0);
+        in.intakeTicks = 60.0; // 62 mm of roller travel, with the 30 mm from the mouth a second ball fits
+        step();
+        assertEquals("a wedged lane: no ball passes", 0, m.hidden());
+        in.intakeTicks = 120.0;
+        ticks += 20.0;
+        step();
+        assertEquals(1, m.hidden());
+        assertTrue(m.heldByLimit());
+        assertEquals(3, s.heldCount);
+    }
+
+    @Test
+    public void aSlowLoopCollectsSlower() {
+        known(0);
+        in.collect = true;
+        step();
+        step();
+        double fast = m.intakePower();
+        t += 0.03;
+        step();
+        assertEquals(m.nextBallPower, fast, 0.01);
+        assertTrue(m.intakePower() < 0.25 && m.intakePower() >= m.lastBallPower);
+    }
+
+    @Test
     public void aSecondSampleAtP1TypesAnUnknownBall() {
         known(0);
         in.collect = true;

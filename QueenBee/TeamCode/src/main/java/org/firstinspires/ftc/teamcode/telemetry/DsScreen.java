@@ -199,6 +199,11 @@ public final class DsScreen {
             } else {
                 sb.append("count ?");
             }
+            if ((s.ledFlags & SuperState.LED_INTAKE_HELD) != 0) {
+                sb.append("  intake held: maybe 4 (G407)");
+            } else if (s.countKnown && s.heldCount == 3 && (s.ledFlags & SuperState.LED_COLLECTING) != 0) {
+                sb.append("  intake slow for the 4th");
+            }
         }
         newLine();
         if (in.shotReady) {

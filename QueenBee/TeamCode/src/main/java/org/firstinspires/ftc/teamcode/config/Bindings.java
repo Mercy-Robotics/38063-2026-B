@@ -257,7 +257,7 @@ public final class Bindings {
         add(t, o, p, all, Control.LEFT_BUMPER, Pad.ONE, Kind.HOLD, Job.SLOW, "Slow drive",
                 "Slow drive (40%).");
         add(t, o, p, all, Control.RIGHT_BUMPER, Pad.ONE, Kind.HOLD, Job.COLLECT, "Collect",
-                "COLLECT: intake and index; stops at 4 held (G407); opponent NECTAR is rejected at the mouth (G408).");
+                "COLLECT: intake and index; stops at 4 held or maybe 4 (G407); opponent NECTAR is rejected at the mouth (G408).");
         if (full) {
             add(t, o, p, AUTO_MODES, Control.DPAD_UP, Pad.EITHER, Kind.HOLD, Job.HAND_SHOT, "Hand shot",
                     "Hand shot: turret to 0 deg, preset wheel and hood; feeds while held when at speed and still."

@@ -38,7 +38,7 @@ only INIT controls.
 | LT | 1 | hold | AUTO_SCORE, AIM_ASSIST, AUTONOMOUS | FLOWER pull | Element assist: the FLOWER pull at the nearest FLOWER. Empty robot, lift down. Let go: the shovel holds, then backs off. |
 | LT | 1 | hold | MANUAL | Shovel | Shovel by hand at a FLOWER only (never a floor scoop): hold = deploy and insert; still 0.3 s = drain; let go = retract and stow. Empty robot only. |
 | LB | 1 | hold | all modes | Slow drive | Slow drive (40%). |
-| RB | 1 | hold | all modes | Collect | COLLECT: intake and index; stops at 4 held (G407); opponent NECTAR is rejected at the mouth (G408). |
+| RB | 1 | hold | all modes | Collect | COLLECT: intake and index; stops at 4 held or maybe 4 (G407); opponent NECTAR is rejected at the mouth (G408). |
 | D-pad up | either | hold | AUTO_SCORE, AIM_ASSIST, AUTONOMOUS | Hand shot | Hand shot: turret to 0 deg, preset wheel and hood; feeds while held when at speed and still. Still needs a recent fix. |
 | D-pad down | 1 | hold | AUTO_SCORE, AIM_ASSIST, AUTONOMOUS | Park | Park assist: lift down and shovel stowed first, then drive into the own LOADING ZONE. Needs Position: KNOWN. |
 | D-pad left | 1 | hold | AUTO_SCORE, AIM_ASSIST, AUTONOMOUS | Hold fire | HOLD FIRE: no shot while held (vetoes auto-fire and RT). |
@@ -83,7 +83,7 @@ only INIT controls.
 | RT | 1 | hold | MANUAL | Fire preset | Fire the preset: wheel and hood from the preset, turret at 0 deg (out the back); feeds when at speed and the robot is still. |
 | LT | 1 | hold | MANUAL | Shovel | Shovel by hand at a FLOWER only (never a floor scoop): hold = deploy and insert; still 0.3 s = drain; let go = retract and stow. Empty robot only. |
 | LB | 1 | hold | MANUAL | Slow drive | Slow drive (40%). |
-| RB | 1 | hold | MANUAL | Collect | COLLECT: intake and index; stops at 4 held (G407); opponent NECTAR is rejected at the mouth (G408). |
+| RB | 1 | hold | MANUAL | Collect | COLLECT: intake and index; stops at 4 held or maybe 4 (G407); opponent NECTAR is rejected at the mouth (G408). |
 | D-pad up | either | press | MANUAL | Preset far | Preset one step farther. |
 | D-pad down | either | press | MANUAL | Preset near | Preset one step nearer. |
 | D-pad left | either | press | MANUAL | Preset 39in | Preset back to 39 in, robot center to the CELL aim point. |
