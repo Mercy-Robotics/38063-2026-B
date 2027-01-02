@@ -1,7 +1,7 @@
 # First tests on the real robot
 
-**Steps 1 to 10 and 25 are open. Steps 11 to 24 are closed until a version with the safety fixes is released. Step 26 and
-later stay closed.** Step 25 is only tape measuring: it can be done at any time, with any version. Step 26 also waits until
+**Steps 1 to 10 and 25 are open. Steps 11 to 24 are open only with the safety release, commit `________`: while that blank
+is empty, they are closed. Step 26 and later stay closed.** Step 25 is only tape measuring: it can be done at any time, with any version. Step 26 also waits until
 the measured values are in the code and that version is checked.
 
 Do these in order; do not skip ahead. Each step makes the next one safe. An adult is present with a hand on STOP, and
@@ -39,6 +39,8 @@ git checkout 32d61ca9d4736ea69525bf722eaeb5f79ea71b4c
 ```
 
 Print the newest sheet (from main), not the one in that commit. That version is not for matches.
+
+For steps 11 to 24, load the safety release instead: `git checkout` followed by the commit named at the top of this sheet.
 
 This table starts at version 30730ead. If the robot ran an older version, or you do not know which, start again at step 1.
 
