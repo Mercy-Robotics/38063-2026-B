@@ -108,6 +108,22 @@ public class LiftMachineTest {
     }
 
     @Test
+    public void aDeviceDropoutAfterARaiseStartsKeepsTheZero() {
+        m.setZero(0);
+        in.started = true;
+        in.upHold = true;
+        at(0.0);
+        in.fresh = false;
+        for (double t = 0.02; t < 1.0; t += 0.02) {
+            at(t);
+        }
+        in.fresh = true;
+        at(1.0);
+        assertTrue(m.zeroValid());
+        assertFalse(m.noCounts());
+    }
+
+    @Test
     public void aLiftRestingOnTheBottomZerosAfterAShortLift() {
         in.started = true;
         double t = 0.0;

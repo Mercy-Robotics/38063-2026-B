@@ -15,7 +15,8 @@ import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
  * <li>It stays down except for the MANUAL raise hold from a nearly still robot.</li>
  * <li>A move up that times out goes back down and is not retried until the ask changes.</li>
  * <li>A move up that gets no counts in {@link #rezeroProbeS} drops the zero, even the INIT confirm's: in INIT nothing
- * moves, so an unplugged encoder cannot be told from a lift on its stop until then.</li>
+ * moves, so an unplugged encoder cannot be told from a lift on its stop until then. Only time with a fresh reading and
+ * upward power really sent counts, as in the REZERO's upward push.</li>
  * <li>A move down that stalls near the bottom stop, where the controller's end cap leaves too little power to finish,
  * ends as a REZERO.</li>
  * </ul>
@@ -36,6 +37,8 @@ public final class LiftMachine {
         public double countsPerS;
         /** Not stale, and connected. */
         public boolean fresh = true;
+        /** Upward power really went to the motor since the last loop. */
+        public boolean upSent = true;
         public boolean shovelClear = true;
         /** MANUAL D-pad right. */
         public boolean upHold;
@@ -64,6 +67,8 @@ public final class LiftMachine {
     public double rezeroMoveCounts = 10.0;
     /** A stalled move down ends as a REZERO only this close to the bottom stop: a jam higher up is no zero (m). */
     public double seatZoneM = 0.020;
+    /** Less power than this is no upward push: a held height gets only the gravity term (kG 0.04). */
+    public double mustLiftPower = 0.1;
 
     private static final String[] NAMES = {"Lift.UP_MM", "Lift.DOWN_MM"};
     private final Tunables tunables = new Tunables(NAMES);
@@ -85,6 +90,9 @@ public final class LiftMachine {
     /** Start of the upward push; NaN: pushing down. */
     private double probeSinceS = Double.NaN;
     private boolean noCounts;
+    /** Time of the running upward push that was really sent and read (s). */
+    private double pushS;
+    private double lastS = Double.NaN;
 
     public void fill(TuningView v) {
         if (tunables.use(v)) {
@@ -123,6 +131,10 @@ public final class LiftMachine {
         drive = Drive.OFF;
         power = 0.0;
         double t = in.tS;
+        if (in.fresh && in.upSent && t > lastS) {
+            pushS += Math.min(t - lastS, 0.05); // a long loop may have sent the power only at its end
+        }
+        lastS = t;
         if (in.initConfirm && !in.started && in.fresh) {
             setZero(in.rawCounts);
         }
@@ -162,7 +174,7 @@ public final class LiftMachine {
         rezeroCounted |= Math.abs(in.rawCounts - rezeroStartRaw) >= rezeroMoveCounts;
         if (!Double.isNaN(probeSinceS)) {
             if (!rezeroCounted) {
-                if (t - probeSinceS >= rezeroProbeS - 1e-9) {
+                if (pushS >= rezeroProbeS - 1e-9) {
                     noCounts = true;
                     giveUp(t);
                 } else {
@@ -177,6 +189,7 @@ public final class LiftMachine {
         boolean seated = still(in, t) && t - sinceS >= rezeroStillS - 1e-9;
         if (seated && !rezeroCounted) {
             probeSinceS = t;
+            pushS = 0.0;
             drive = Drive.POWER;
             power = rezeroProbePower;
         } else if (seated) {
@@ -233,6 +246,7 @@ public final class LiftMachine {
             if (Math.abs(want - goalM) > 1e-9 || !in.started) {
                 sinceS = t;
                 moveStartRaw = in.rawCounts;
+                pushS = 0.0;
             }
             goalM = want;
             drive = Drive.POSITION;
@@ -244,7 +258,7 @@ public final class LiftMachine {
         } else {
             state = SuperState.Lift.MOVING;
             // shortcut: a D-pad tap under rezeroProbeS is not judged; judge it at release if that happens on the robot
-            if (in.started && in.shovelClear && goalM > downM + atTolM && t - sinceS >= rezeroProbeS - 1e-9
+            if (in.started && in.shovelClear && goalM > downM + atTolM && pushS >= rezeroProbeS - 1e-9
                     && Math.abs(in.rawCounts - moveStartRaw) < rezeroMoveCounts) {
                 // the reading proves nothing, so it must not pass for DOWN
                 zeroValid = false;

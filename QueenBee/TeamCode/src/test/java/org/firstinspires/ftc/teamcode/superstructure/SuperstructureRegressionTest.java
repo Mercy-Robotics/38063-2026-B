@@ -302,6 +302,42 @@ public class SuperstructureRegressionTest {
         return r;
     }
 
+    /** No turret zero: the clearance clamp keeps the lift off, so a raise proves nothing about its encoder. */
+    @Test
+    public void aRaiseTheClampKeepsOffDoesNotDropTheLiftZero() {
+        SuperRig r = new SuperRig();
+        r.startTeleOp();
+        r.req.mode = TeleOpMode.MANUAL;
+        r.sup.zero.invalidate();
+        for (int k = 0; k < 40; k++) {
+            r.req.ask(Goal.MANUAL, Requests.Source.DRIVER);
+            r.req.liftUpHold = true;
+            r.loop();
+            assertEquals(0.0, r.out.lift.power, 0.0);
+        }
+        assertTrue(r.sup.lift.zeroValid());
+        assertFalse(r.sup.lift.noCounts());
+    }
+
+    /** With the turret zero the power is sent, and a count that never moves still drops the zero. */
+    @Test
+    public void aRaiseWithPowerAndNoCountsStillDropsTheLiftZero() {
+        SuperRig r = new SuperRig();
+        r.startTeleOp();
+        r.req.mode = TeleOpMode.MANUAL;
+        for (int k = 0; k < 100 && !r.sup.lift.noCounts(); k++) {
+            r.req.ask(Goal.MANUAL, Requests.Source.DRIVER);
+            r.req.liftUpHold = true;
+            r.loop();
+            // a healthy turret turns, or its zero drops and the clamp takes the lift off
+            long turned = Math.round(r.out.turret.power * QbConfig.Turret.SERVO_TOP_SPEED_RAD_PER_S * SuperRig.DT
+                    * TurretZero.COUNTS_PER_RAD);
+            r.in.turret.rawCounts += turned;
+            r.in.turret.rawCountsPerS = turned / SuperRig.DT;
+        }
+        assertTrue(r.sup.lift.noCounts());
+    }
+
     /** The encoder cable comes off while the turret turns: the count freezes, and the error never shrinks. */
     @Test
     public void anUnpluggedTurretEncoderCutsThePowerForGood() {

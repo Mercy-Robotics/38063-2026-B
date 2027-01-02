@@ -661,6 +661,7 @@ public final class Superstructure implements SuperStep {
         l.rawCounts = in.lift.rawCounts;
         l.countsPerS = in.lift.rawCountsPerS;
         l.fresh = !stale && in.lift.connected;
+        l.upSent = lastLiftCmd > lift.mustLiftPower;
         Refusal r = interlocks.liftMove(facts);
         // a bail that fell waits for the lift zero, so the zero cannot wait for the bail: down is toward clearance
         boolean shovelWaits = r == Refusal.LIFT_SHOVEL_OUT && !lift.zeroValid() && shovelBlocked && !shovel.docked();
