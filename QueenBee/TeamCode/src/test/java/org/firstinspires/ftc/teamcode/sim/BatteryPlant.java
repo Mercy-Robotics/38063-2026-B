@@ -14,8 +14,10 @@ final class BatteryPlant {
     double currentA;
     double volts;
 
-    BatteryPlant(SimNoise noise, boolean spread) {
-        startVoc = spread ? noise.uniform(12.6, 13.3) : 13.0;
+    /** {@code voc}: the start voltage, or NaN for the draw (still drawn, so later draws stay put). */
+    BatteryPlant(SimNoise noise, boolean spread, double voc) {
+        double drawn = spread ? noise.uniform(12.6, 13.3) : 13.0;
+        startVoc = Double.isNaN(voc) ? drawn : voc;
         vocV = startVoc;
         volts = startVoc;
     }

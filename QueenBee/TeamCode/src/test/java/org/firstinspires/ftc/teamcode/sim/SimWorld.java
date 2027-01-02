@@ -36,6 +36,8 @@ public final class SimWorld {
         public IoCostTable costTable;
         /** {@code LoopTimer} time source; null = the sim's transaction cursor. */
         public NanoSource loopTimerNanos;
+        /** The battery's open-circuit voltage at the start (V); NaN = the seed's draw. */
+        public double batteryVoc = Double.NaN;
 
         public Options seed(long s) {
             seed = s;
@@ -282,7 +284,7 @@ public final class SimWorld {
                 StrictMath.toRadians(300.0), 0.04, 0.0, spread ? 0.005 : 0.0);
         shovel = new ShovelPlant(new SimNoise(root.split()), options.shovelChannels);
         walls = new WallRays(new SimNoise(root.split()), spread);
-        battery = new BatteryPlant(new SimNoise(root.split()), spread);
+        battery = new BatteryPlant(new SimNoise(root.split()), spread, options.batteryVoc);
         // Streams split after all older ones, so those plants draw the same numbers.
         pinpointReads = new SimNoise(root.split());
         long cameraSeed = root.split().nextLong();

@@ -15,6 +15,13 @@ public final class IndexerPath {
     /** S1's window center (m) and half width (a 30 mm window,  [est]). */
     public static final double S1_S = 0.05;
     public static final double S1_HALF_WINDOW_M = 0.015;
+    /**
+     * S1_HALF_WINDOW_M is an estimate. From the CAD, a centered POLLEN at the chip's height (window z 47.5 mm, ball
+     * center 12 + 35.6 = 47.6 mm) and 54.5 mm from it reads under 40 mm while sqrt(35.6^2 - s^2) > 54.5 - 40, which is
+     * 65 mm of travel s both ways; the 103 mm lane lets it sit 15.9 mm off center, so 37 to 71 mm. MEASURE. A field
+     * so that a test can use the centered value.
+     */
+    public double s1HalfWindowM = S1_HALF_WINDOW_M;
     /** S2's beam on the path (the CAD beam height up the column). */
     public static final double S2_S = LANE_END_S + (QbConfig.Indexer.S2_BEAM_Z_M - QbConfig.Indexer.COLUMN_SHAFT_Z_M);
     /** The wheels' pinch: a ball reaching this is launched (the column top). */
@@ -272,9 +279,9 @@ public final class IndexerPath {
     }
 
     /** Keeps each ball's last S1 window entry and exit, interpolated inside the step. */
-    private static void updateS1(Ball b, double s0, double s1, long endNs, long stepNs) {
-        double lo = S1_S - S1_HALF_WINDOW_M;
-        double hi = S1_S + S1_HALF_WINDOW_M;
+    private void updateS1(Ball b, double s0, double s1, long endNs, long stepNs) {
+        double lo = S1_S - s1HalfWindowM;
+        double hi = S1_S + s1HalfWindowM;
         boolean was = s0 >= lo && s0 <= hi && b.s1ExitNs == Long.MAX_VALUE;
         boolean now = s1 >= lo && s1 <= hi;
         if (now && !was) {

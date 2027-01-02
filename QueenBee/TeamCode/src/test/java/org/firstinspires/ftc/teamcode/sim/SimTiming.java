@@ -40,6 +40,8 @@ public final class SimTiming {
     private final long floorNs;
     /** A fixed per-loop overhead added to every loop's end, ns (0 except in {@code LoopPeriodSampler}). */
     private long overheadNs;
+    private double periodMs;
+    private double periodJitterMs;
 
     public SimTiming(Mode mode, IoCostTable costs, long seed) {
         this.mode = mode;
@@ -52,6 +54,13 @@ public final class SimTiming {
     /** Overrides main-thread compute per loop, ms; call before the first loop. */
     public SimTiming computeMs(double ms) {
         computeMs = ms;
+        return this;
+    }
+
+    /** A fixed loop period with an even jitter either side, ms, in place of the table's costs; before the first loop. */
+    public SimTiming periodMs(double ms, double jitterMs) {
+        periodMs = ms;
+        periodJitterMs = jitterMs;
         return this;
     }
 
@@ -126,6 +135,10 @@ public final class SimTiming {
         writePhase();                      // a loop with no write still spends its compute time
         if (mode == Mode.IDEAL) {
             return loopStartNs + IDEAL_PERIOD_NS;
+        }
+        if (periodMs > 0.0) {
+            double ms = periodMs + noise.uniform(-periodJitterMs, periodJitterMs);
+            return Math.max(cursorNs, loopStartNs + (long) (ms * 1e6));
         }
         long end = cursorNs + overheadNs;
         long before = end;
