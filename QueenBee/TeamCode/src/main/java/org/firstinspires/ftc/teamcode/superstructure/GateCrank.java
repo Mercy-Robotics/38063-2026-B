@@ -72,7 +72,7 @@ public final class GateCrank {
     private static final double CARRY_MAX_AGE_S = 30.0;
 
     private long nowNs;
-    /** {@link #restore} took a phase whose age the first loop has yet to check. */
+    /** {@link #restore} took a phase that ages until START. */
     private boolean carried;
 
     /** When the flywheel last had power (ns): the next OpMode's gate waits for that coast too. */
@@ -148,19 +148,25 @@ public final class GateCrank {
         }
     }
 
-    /** The loop's real time, before anything else in it: a phase carried for too long is unknown. */
-    public void clock(long ns) {
+    /**
+     * The loop's real time, before anything else in it. Until START a carried phase keeps its age, and one that is too
+     * old is unknown: in INIT a hand is most likely at the finger.
+     */
+    public void clock(long ns, boolean started) {
         if (carried && (ns - leftNs) * 1e-9 > CARRY_MAX_AGE_S) {
             phaseKnown = false;
             phase = releasePhase;
             finished = false;
+            carried = false;
         }
-        carried = false;
+        carried &= !started;
         nowNs = ns;
     }
 
     private void leave() {
-        leftNs = nowNs;
+        if (!carried) {
+            leftNs = nowNs;
+        }
         leftOpen = !closed();
         leftPhase = phaseKnown && state != State.FAULT ? phase : Double.NaN;
         leftPast = ranPast();

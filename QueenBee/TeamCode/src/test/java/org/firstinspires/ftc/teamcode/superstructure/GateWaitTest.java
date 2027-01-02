@@ -256,6 +256,55 @@ public class GateWaitTest {
         assertTrue("the lane loads", loaded);
     }
 
+    /** INIT renews nothing: the carried phase keeps ageing until START, also over an OpMode stopped in INIT. */
+    @Test
+    public void aCarriedGatePhaseAgesThroughInit() {
+        for (double initS : new double[] {10.0, 31.0}) {
+            for (boolean reopened : new boolean[] {false, true}) {
+                SuperRig r = teleOp(0);
+                SuperRig next = new SuperRig(); // built first: building forgets the last gate
+                SuperRig third = new SuperRig();
+                leavePast(r, 0.3);
+                r.sup.gate.halt();
+                next.ctx.tS = r.ctx.tS + 5.0;
+                next.sup.reset(next.state, next.ctx.tS);
+                SuperRig last = next;
+                double inNextS = reopened ? initS / 2.0 : initS;
+                for (double t = 0.0; t < inNextS; t += DT) {
+                    next.loop();
+                }
+                if (reopened) {
+                    third.ctx.tS = next.ctx.tS;
+                    third.sup.reset(third.state, third.ctx.tS);
+                    for (double t = 0.0; t < initS / 2.0; t += DT) {
+                        third.loop();
+                    }
+                    last = third;
+                }
+                String which = initS + " s" + (reopened ? " reopened" : "");
+                assertEquals(which, initS < 25.0, last.sup.gate.phaseKnown());
+                assertFalse(which, last.sup.gate.closed());
+            }
+        }
+    }
+
+    /** A START within the 30 s keeps the phase for the rest of the OpMode. */
+    @Test
+    public void aCarriedGatePhaseIsKeptFromStart() {
+        SuperRig r = teleOp(0);
+        SuperRig next = new SuperRig();
+        leavePast(r, 0.3);
+        r.sup.gate.halt();
+        next.ctx.tS = r.ctx.tS + 8.0;
+        next.sup.reset(next.state, next.ctx.tS);
+        start(next, 0);
+        next.in.match.phase = MatchInputs.Phase.RUNNING;
+        for (double t = 0.0; t < 40.0; t += DT) {
+            next.loop();
+        }
+        assertTrue(next.sup.gate.phaseKnown());
+    }
+
     /** After Y the push waits as long, then runs. */
     @Test
     public void aDeadEncoderDoesNotPushAfterTheRetryIntoACoastingWheel() {
