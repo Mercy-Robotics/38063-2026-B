@@ -655,6 +655,8 @@ public final class Superstructure implements SuperStep {
         f.headType = s.queue.size() > 0 ? s.queue.type(0) : BallType.UNKNOWN;
         f.s2Falling = mech.indexer.s2Falling();
         f.s2Read = indexArgs.s2Read;
+        f.s2AgeS = mech.indexer.s2SeenAgeS();
+        f.s2SeenLoopS = mech.indexer.s2SeenLoopS();
         f.wheelRadPerS = mech.shooter.wheelRadPerS();
         f.sampledRadPerS = mech.shooter.sampledRadPerS();
         f.wheelTargetRadPerS = aim.wheelCmdRadPerS();

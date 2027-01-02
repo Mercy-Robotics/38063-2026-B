@@ -30,6 +30,9 @@ public final class FireMachine {
         public boolean countKnown;
         public BallType headType = BallType.UNKNOWN;
         public boolean s2Falling;
+        /** For an S2 edge: how long ago the beam was first read clear, and that loop's time (s); NaN: this loop. */
+        public double s2AgeS = Double.NaN;
+        public double s2SeenLoopS = Double.NaN;
         /** S2 was read this loop; without that the gate can't take it as clear. */
         public boolean s2Read = true;
         public double wheelRadPerS;
@@ -86,6 +89,8 @@ public final class FireMachine {
     private double refRadPerS = Double.NaN;
     private double dipFrac;
     private int lowSamples;
+    /** The loop of the first low sample (s): the dip came at any time in it. */
+    private double lowLoopS;
     private boolean dipSeen;
     private boolean softDip;
     private int dipless;
@@ -126,6 +131,7 @@ public final class FireMachine {
             dipless = Math.min(dipless, noDipTurns - 1); // an empty lane; the next ball gets one turn
         }
         gate.unread(!in.s2Read && !in.s2Fault);
+        gate.seen(in.s2AgeS, in.s2SeenLoopS, dipSeen ? lowLoopS : Double.NaN);
         gate.wantRetry(in.fireAsked && !in.holdFire && in.permit && in.shovelClear && in.gateOk);
         gate.update(t, in.dtS, edge, (in.ballStaged || !in.s2Read) && !in.s2Fault);
         boolean turnDone = gate.takeTurnDone();
@@ -244,6 +250,7 @@ public final class FireMachine {
         refRadPerS = in.wheelRadPerS;
         dipFrac = piece == BallType.POLLEN ? dipFracPollen : dipFracNectar;
         lowSamples = 0;
+        lowLoopS = Double.NaN;
         dipSeen = false;
         softDip = false;
         feedS = t;
@@ -263,7 +270,9 @@ public final class FireMachine {
             return;
         }
         if (w < refRadPerS * (1.0 - dipFrac)) {
-            lowSamples++;
+            if (lowSamples++ == 0) {
+                lowLoopS = in.dtS;
+            }
             if (lowSamples >= 2) {
                 dipSeen = true;
             }

@@ -42,6 +42,10 @@ public final class Indexer {
     private boolean s2Raw;
     private boolean s2;
     private double s2ChangeS = Double.NaN;
+    private double s2LastReadS = Double.NaN;
+    /** The loop in which the level now debounced was first seen: it changed at any time in that loop (s). */
+    private double s2SeenLoopS;
+    private double s2SeenAgeS;
     private boolean s2Rising;
     private boolean s2Falling;
     /** An S2 edge this soon after a reverse is the lane pulling the ball back (s). */
@@ -94,7 +98,12 @@ public final class Indexer {
         if (!s2Read || raw != s2Raw || Double.isNaN(s2ChangeS)) {
             s2Raw = raw;
             s2ChangeS = tS;
+            s2SeenLoopS = Double.isNaN(s2LastReadS) ? 0.0 : tS - s2LastReadS;
         }
+        if (s2Read) {
+            s2LastReadS = tS;
+        }
+        s2SeenAgeS = tS - s2ChangeS;
         if (s2Raw != s2 && tS - s2ChangeS >= (s2Raw ? s2RiseS : s2FallS) - 1e-9) {
             s2 = s2Raw;
             s2Rising = s2;
@@ -189,6 +198,16 @@ public final class Indexer {
 
     public boolean s2Rising() {
         return s2Rising;
+    }
+
+    /** How long ago this level was first read (s). */
+    public double s2SeenAgeS() {
+        return s2SeenAgeS;
+    }
+
+    /** The loop that first read it (s): the edge came at any time in it. */
+    public double s2SeenLoopS() {
+        return s2SeenLoopS;
     }
 
     /** A ball left the column forward: not one the lane pulled back off S2. */

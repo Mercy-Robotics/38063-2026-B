@@ -268,6 +268,29 @@ public class GateCrankTest {
         GateCrank.forgetLeftOpen();
     }
 
+    /** A dip whose first low sample came in a slow loop says little of the finger's place. */
+    @Test
+    public void aDipSeenInASlowLoopDoesNotReadAsClosed() {
+        GateCrank g = new GateCrank();
+        g.feed(0.0, false);
+        run(g, 0.0, 1.0, 0.1, false); // the phase is known
+        assertTrue(g.feed(1.0, false));
+        double t = 1.0;
+        while (g.phase() < 0.7) {
+            t += 0.005;
+            g.update(t, 0.005, false, true);
+        }
+        for (int k = 0; k < 200 && (g.state() != GateCrank.State.IDLE || k == 0); k++) {
+            t += 0.005;
+            g.evidence(k == 0, false, false);
+            g.seen(Double.NaN, Double.NaN, k == 0 ? 0.11 : Double.NaN);
+            g.update(t, 0.005, false, false);
+        }
+        assertEquals(GateCrank.State.IDLE, g.state());
+        assertTrue(!g.closed());
+        GateCrank.forgetLeftOpen();
+    }
+
     /** The doubt of a slow loop's edge goes with the phase into the next OpMode. */
     @Test
     public void aSlowLoopsEdgeStaysInDoubtInTheNextOpMode() {

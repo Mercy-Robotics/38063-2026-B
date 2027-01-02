@@ -93,6 +93,10 @@ public final class GateCrank {
      * its loop, and {@link #phase} takes it as just then.
      */
     private double slack;
+    /** {@link #seen}, for this loop's {@link #update}. */
+    private double edgeAgeS = Double.NaN;
+    private double edgeLoopS = Double.NaN;
+    private double dipLoopS = Double.NaN;
     /** The last thing was a finished turn, so a phase over 0 is travel past closed. */
     private boolean finished;
     private boolean phaseKnown;
@@ -268,7 +272,19 @@ public final class GateCrank {
     }
 
     /**
-     * @param dtS the loop's capped step (s)
+     * When the evidence of the next {@link #update} arose; NaN: in its own loop.
+     * @param edgeAgeS how long ago the S2 edge was first read (the beam's debounce)
+     * @param edgeLoopS the time of the loop that first read it
+     * @param dipLoopS the time of the loop with the wheel dip's first low sample
+     */
+    public void seen(double edgeAgeS, double edgeLoopS, double dipLoopS) {
+        this.edgeAgeS = edgeAgeS;
+        this.edgeLoopS = edgeLoopS;
+        this.dipLoopS = dipLoopS;
+    }
+
+    /**
+     * @param dtS the loop's whole time (s)
      * @param s2Edge a ball left the gate this loop
      * @param ballStaged S2 shows a ball at the gate
      */
@@ -289,9 +305,10 @@ public final class GateCrank {
                 if (s2Edge) {
                     // only the first ball of a turn is surely at the release point: a later one must not move the phase
                     if (!edgeSeen) {
-                        phase = releasePhase;
+                        // the travel since the beam was first read clear is sure; the time within that loop is not
+                        phase = releasePhase + rate(feedPower) * since();
                         overshoot = 0.0;
-                        slack = rate(feedPower) * dt;
+                        slack = rate(feedPower) * seenLoop(dt);
                         phaseKnown = true;
                         edgeSeen = true;
                     }
@@ -308,7 +325,7 @@ public final class GateCrank {
                     sinceDip = 0.0;
                     phase = dipPhase;
                     overshoot = 0.0;
-                    slack = rate(feedPower) * dt;
+                    slack = rate(feedPower) * (dipLoopS > dt ? dipLoopS : dt);
                     phaseKnown = true;
                     edgeSeen = true;
                 }
@@ -338,10 +355,11 @@ public final class GateCrank {
                 power = slowPower;
                 if (s2Edge) {
                     // the ball left late: still suspect, but the phase is known again
-                    if (phase <= releasePhase) {
-                        slack = rate(slowPower) * dt;
+                    double sure = releasePhase + rate(slowPower) * since();
+                    if (phase <= sure) {
+                        slack = rate(slowPower) * seenLoop(dt);
+                        phase = sure;
                     }
-                    phase = Math.max(phase, releasePhase);
                     phaseKnown = true;
                     edgeSeen = true;
                     event = Event.RELEASED;
@@ -396,7 +414,16 @@ public final class GateCrank {
             // the phase estimate never runs away
             phase = Math.min(phase, 1.0);
         }
+        seen(Double.NaN, Double.NaN, Double.NaN);
         leave();
+    }
+
+    private double since() {
+        return edgeAgeS > 0.0 ? edgeAgeS : 0.0;
+    }
+
+    private double seenLoop(double dt) {
+        return Double.isNaN(edgeLoopS) ? dt : edgeLoopS;
     }
 
     /**
