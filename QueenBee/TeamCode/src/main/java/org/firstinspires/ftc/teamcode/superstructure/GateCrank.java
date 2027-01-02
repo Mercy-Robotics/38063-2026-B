@@ -46,6 +46,13 @@ public final class GateCrank {
     /** The turn is over and S2 is not read: this long until the gate gives up (s). MEASURE: a real hub gap. */
     public double unreadWaitS = 0.5;
 
+    /**
+     * A finished turn that ran past closed by this much (turns) or less left the finger closed: 54 deg, 14 mm of the
+     * finger's 68 mm, and under half of the 120 deg at which it lets a ball by. A loop over 52 ms at the full rate runs
+     * farther. MEASURE
+     */
+    public double closedTurns = 0.15;
+
     /** Two dips farther apart than this have a missed ball between them. */
     private static final double MAX_RATE_ERROR = 0.3;
     private static final String[] NAMES = {"Gate.FEED_POWER", "Gate.TURN_POLLEN_S", "Gate.TURN_NECTAR_S"};
@@ -63,6 +70,10 @@ public final class GateCrank {
     private boolean retryWanted = true;
     private Event event = Event.NONE;
     private double phase;
+    /** Turns past closed since the turn's start, which {@link #phase} stops at. */
+    private double overshoot;
+    /** The last thing was a finished turn, so a phase over 0 is travel past closed. */
+    private boolean finished;
     private boolean phaseKnown;
     private boolean edgeSeen;
     private boolean closing;
@@ -143,6 +154,8 @@ public final class GateCrank {
         if (!phaseKnown) {
             phase = 0.0;
         }
+        overshoot = 0.0;
+        finished = false;
     }
 
     /**
@@ -155,6 +168,8 @@ public final class GateCrank {
         }
         closing = true;
         edgeSeen = true;
+        overshoot = 0.0;
+        finished = false;
         enter(State.FINISH_SLOW, tS);
         finishLimitS = (1.0 - phase) / Math.max(1e-6, rate(slowPower)) + finishMarginS;
         power = slowPower;
@@ -210,6 +225,7 @@ public final class GateCrank {
                     // only the first ball of a turn is surely at the release point: a later one must not move the phase
                     if (!edgeSeen) {
                         phase = releasePhase;
+                        overshoot = 0.0;
                         phaseKnown = true;
                         edgeSeen = true;
                     }
@@ -225,6 +241,7 @@ public final class GateCrank {
                     }
                     sinceDip = 0.0;
                     phase = dipPhase;
+                    overshoot = 0.0;
                     phaseKnown = true;
                     edgeSeen = true;
                 }
@@ -258,7 +275,7 @@ public final class GateCrank {
                     event = Event.RELEASED;
                 }
                 if (phase >= 1.0 || tS - stateSinceS >= finishLimitS - 1e-9) {
-                    phase = 0.0;
+                    phase = past();
                     if (edgeSeen || ballLeft || !ballStaged) {
                         failedTurn &= ballStaged || closing; // closing an empty gate shows no ball leaving
                         finishTurn(tS);
@@ -337,18 +354,28 @@ public final class GateCrank {
 
     private void advance(double dt, double cmd) {
         phase += rate(cmd) * dt;
+        if (state == State.FINISH_SLOW || Double.isNaN(closedAtS)) { // not while the finger waits for a dip
+            overshoot += Math.max(0.0, Math.min(rate(cmd) * dt, phase - 1.0));
+        }
         sinceDip += rate(cmd) * dt / rateScale;
     }
 
     private void finishTurn(double tS) {
         state = State.IDLE;
         stateSinceS = tS;
-        phase = 0.0;
+        phase = past(); // the next turn starts from here
+        finished = true;
         power = 0.0;
         if (event != Event.RELEASED) {
             event = Event.TURN_DONE;
         }
         lastTurnDone = true;
+    }
+
+    /** How far the finger stands past closed (turns); 0 within {@link #closedTurns}. */
+    private double past() {
+        double p = overshoot % 1.0;
+        return p > closedTurns ? p : 0.0;
     }
 
     /** True once per finished turn. */
@@ -373,6 +400,7 @@ public final class GateCrank {
             state = State.IDLE;
             phase = releasePhase;
             phaseKnown = false;
+            finished = false;
             driverRetry = true;
             failedTurn = false;
         }
@@ -436,6 +464,11 @@ public final class GateCrank {
     /** IDLE with the finger closed; a turn halted part way or a cleared fault is not closed. */
     public boolean closed() {
         return state == State.IDLE && phase <= 1e-6;
+    }
+
+    /** A finished turn ran too far past closed, as a slow loop at its end does. */
+    public boolean ranPast() {
+        return state == State.IDLE && finished && phase > 1e-6;
     }
 
     public double timeoutS() {

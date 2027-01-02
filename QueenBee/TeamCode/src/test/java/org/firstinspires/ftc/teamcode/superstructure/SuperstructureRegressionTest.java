@@ -40,6 +40,46 @@ public class SuperstructureRegressionTest {
         assertEquals("one loop's travel at most", 1.0, turns, 1.05 * gate.rateTurnsPerS * DT);
     }
 
+    /** A slow last loop: the finger is past closed by the loop's travel, and that is not "closed". */
+    @Test
+    public void aSlowLastLoopLeavesTheGateNotClosed() {
+        GateCrank gate = new GateCrank();
+        double turnS = 1.0 / gate.rateTurnsPerS;
+        assertTrue(gate.feed(0.0, false));
+        gate.update(0.0, 0.0, true, false); // the ball's edge sets the phase
+        double last = (1.0 - gate.releasePhase) * turnS - 0.01;
+        gate.update(last, last, false, false);
+        gate.update(last + 0.11, 0.11, false, false);
+        assertEquals(GateCrank.State.IDLE, gate.state());
+        double past = 0.1 * gate.rateTurnsPerS;
+        assertEquals("the overshoot is kept", past, gate.phase(), 1e-9);
+        assertFalse(gate.closed());
+        assertFalse(gate.mayPush());
+        // the next turn runs only the rest of the way
+        assertTrue(gate.feed(1.0, false));
+        gate.update(1.0, (1.0 - past) * turnS + 1e-6, false, false);
+        assertTrue(gate.closed());
+        assertEquals(0.0, gate.phase(), 1e-5);
+    }
+
+    @Test
+    public void aSlowLastLoopsGateIsTurnedHomeInTeleOp() {
+        SuperRig r = new SuperRig();
+        r.startTeleOp();
+        r.loop();
+        GateCrank gate = r.sup.fire.gate;
+        assertTrue(gate.feed(r.ctx.tS, false));
+        gate.update(r.ctx.tS, 0.0, true, false);
+        gate.update(r.ctx.tS, (1.0 - gate.releasePhase + 0.3) / gate.rateTurnsPerS, false, false);
+        assertFalse(gate.closed());
+        r.req.ask(Goal.COLLECT, Requests.Source.DRIVER);
+        for (int k = 0; k < 150 && !gate.closed(); k++) {
+            r.loop();
+            assertFalse("no fault", gate.faulted());
+        }
+        assertTrue(gate.closed());
+    }
+
     @Test
     public void aGateLeftOpenIsNotClosedInTheNextOpMode() {
         SuperRig first = new SuperRig();

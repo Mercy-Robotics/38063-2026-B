@@ -844,9 +844,10 @@ public final class Superstructure implements SuperStep {
         // an open gate holds no ball back from the wheel: forward only in a feed, or after the driver's retry
         if (xp > 0.0 && !gate.mayPush() && !fire.feeding()) {
             xp = 0.0;
-            // with no ball at the gate no feed can close it: a self-driving robot turns it home, else the driver looks
+            // with no ball at the gate no feed can close it: a self-driving robot turns it home, else the driver looks;
+            // a finger that a slow loop carried past is turned home in every mode, since the pads wait for it
             if (mech.enabled && !mech.ehStale && gate.state() == GateCrank.State.IDLE && !s.ballStaged
-                    && !((ruleArgs.auto || indexArgs.selfDriving) && gate.close(t))) {
+                    && !((ruleArgs.auto || indexArgs.selfDriving || gate.ranPast()) && gate.close(t))) {
                 gate.fault(); // "Y to retry"
             }
         }
