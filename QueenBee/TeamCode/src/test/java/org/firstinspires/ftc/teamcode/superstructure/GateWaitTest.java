@@ -9,6 +9,7 @@ import org.firstinspires.ftc.teamcode.config.TuningShadow;
 import org.firstinspires.ftc.teamcode.config.TuningSnapshot;
 import org.firstinspires.ftc.teamcode.io.MatchInputs;
 import org.firstinspires.ftc.teamcode.shot.FireMode;
+import org.firstinspires.ftc.teamcode.sim.CoastingWheel;
 import org.firstinspires.ftc.teamcode.subsystems.Shooter;
 import org.junit.After;
 import org.junit.Before;
@@ -103,6 +104,53 @@ public class GateWaitTest {
             assertFalse("the fault comes after the wait", r.sup.gate.faulted());
         }
         assertTrue(r.sup.gate.closed());
+    }
+
+    /**
+     * A finger past closed on either side of nothing S2 shows: no turn while the wheel coasts, in TELEOP, whether this
+     * OpMode left it or the last one did, and whether the encoder reads the coast or nothing.
+     */
+    @Test
+    public void noPhaseTurnsTheGateBeforeTheWheelIsSlow() {
+        for (double past : new double[] {0.16, 0.25, 0.32}) {
+            for (boolean restored : new boolean[] {false, true}) {
+                for (boolean dead : new boolean[] {false, true}) {
+                    turnsOnlyOnceSlow(past, restored, dead);
+                }
+            }
+        }
+    }
+
+    private static void turnsOnlyOnceSlow(double past, boolean restored, boolean dead) {
+        String which = past + (restored ? " restored" : "") + (dead ? " dead encoder" : "");
+        SuperRig r = teleOp(0);
+        SuperRig next = restored ? new SuperRig() : null; // built first: building forgets the last gate
+        shoot(r);
+        leavePast(r, past);
+        CoastingWheel wheel = new CoastingWheel(SHOT);
+        double sinceS = 0.0;
+        if (restored) {
+            reads(r, SHOT);
+            ask(r, Goal.MANUAL, true); // the OpMode ends with the wheel powered
+            r.sup.gate.halt();
+            sinceS = 8.0; // AUTO to TELEOP
+            wheel.step(sinceS);
+            next.ctx.tS = r.ctx.tS + sinceS;
+            next.sup.reset(next.state, next.ctx.tS);
+            start(next, 0);
+            r = next;
+        }
+        for (double t = sinceS; t < 32.0; t += DT) {
+            wheel.step(DT);
+            r.in.shooter.wheelCounts = dead ? r.in.shooter.wheelCounts : wheel.counts();
+            r.in.shooter.wheelCountsPerS = dead ? 0.0 : wheel.countsPerS();
+            ask(r, Goal.COLLECT, false);
+            assertFalse(which + ": fault at " + t, r.sup.gate.faulted());
+            if (wheel.mainRadPerS() > Superstructure.CLOSE_WHEEL_RAD_PER_S || dead && t < 24.9) {
+                assertFalse(which + ": turned at " + t, r.sup.gate.closing() || r.sup.gate.closed());
+            }
+        }
+        assertTrue(which + ": closed in the end", r.sup.gate.closed());
     }
 
     /** After Y the push waits as long, then runs. */
