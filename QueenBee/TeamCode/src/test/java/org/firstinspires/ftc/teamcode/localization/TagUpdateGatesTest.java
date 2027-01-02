@@ -428,6 +428,63 @@ public class TagUpdateGatesTest {
         }
     }
 
+    /**
+     * A second sighting counts only along a clearly other direction from the camera to the tag: turning on the spot and
+     * driving along that direction teach nothing about a pose that is 30 cm off.
+     */
+    @Test
+    public void aGoodHandZeroStaysWhenTheRobotOnlyTurnsOrDrivesTowardTheTagWithThePoseOff() {
+        for (int c = 0; c < 2; c++) {
+            LocFixtures.Rig rig = ready();
+            rig.f.turretZeroUntagged = true;
+            rig.odoErrX = 0.3;
+            double h = rig.h;
+            double x = rig.x;
+            double y = rig.y;
+            double tagDir = StrictMath.atan2(FieldConfig.FIELD_SIZE_M / 2.0 - y, FieldConfig.FIELD_SIZE_M / 2.0 - x);
+            for (int i = 0; i < 100; i++) {
+                double k = i / 99.0;
+                if (c == 0) {
+                    rig.h = h + 15 * DEG * k;
+                } else {
+                    rig.x = x + 0.5 * k * StrictMath.cos(tagDir);
+                    rig.y = y + 0.5 * k * StrictMath.sin(tagDir);
+                }
+                after(rig, r -> { });
+                double resid = rig.loc.tagOut().turretResidRad;
+                assertTrue((c == 0 ? "turned: " : "drove: ") + Math.toDegrees(resid), !(Math.abs(resid) > 6 * DEG));
+            }
+        }
+    }
+
+    /** Standing, one view says nothing twice; driven 50 deg round the tag, the same error shows and counts. */
+    @Test
+    public void aHandZeroTwentyDegreesWrongIsReportedOnceTheDirectionToTheTagHasTurned() {
+        LocFixtures.Rig rig = ready();
+        rig.f.turretZeroUntagged = true;
+        rig.loc.setMechanismZeros(-20 * DEG, 0L);
+        for (int i = 0; i < 20; i++) {
+            after(rig, r -> { });
+            assertTrue("one view", Double.isNaN(rig.loc.tagOut().turretResidRad));
+        }
+        double[] tag = new double[3];
+        TagMap.center(rig.ll.tagId[0], TagMap.hiveOf(rig.ll.tagId[0]) == TagMap.HIVE_RED ? rig.hiveAudUpRed
+                : rig.hiveAudUpBlue, tag);
+        double x = rig.x;
+        double y = rig.y;
+        double h = rig.h;
+        double resid = Double.NaN;
+        for (int i = 1; i <= 200 && Double.isNaN(resid); i++) {
+            double a = 50 * DEG * Math.min(1.0, i / 150.0);
+            rig.x = tag[0] + StrictMath.cos(a) * (x - tag[0]) - StrictMath.sin(a) * (y - tag[1]);
+            rig.y = tag[1] + StrictMath.sin(a) * (x - tag[0]) + StrictMath.cos(a) * (y - tag[1]);
+            rig.h = h + a;
+            after(rig, r -> { });
+            resid = rig.loc.tagOut().turretResidRad;
+        }
+        assertEquals(20.0, Math.toDegrees(Math.abs(resid)), 3.0);
+    }
+
     /** A pose locked by the unchecked zero agrees with it, so it can't check it. */
     @Test
     public void aPoseLockedByTheZeroDoesNotCheckIt() {

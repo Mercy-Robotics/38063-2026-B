@@ -111,7 +111,6 @@ public class AutoConfirmSimTest {
             int[] shots = {0};
             run.each = () -> {
                 SuperState s = run.r.robot.state().sup;
-                if ((run.k++ % 100) == 0) System.out.println("T " + run.src.matchTimeS() + " err " + run.errorDeg() + " untag " + s.turretUntagged + " zero " + s.zero + " rh " + s.rehome + " tries " + s.rehomeTries + " poseH " + Math.toDegrees(run.r.robot.state().headingRad) + " trueH " + Math.toDegrees(run.r.world.chassis.headingRad) + " x " + run.r.robot.state().xM + "/" + run.r.world.chassis.xM + " y " + run.r.robot.state().yM + "/" + run.r.world.chassis.yM + " tur " + Math.toDegrees(run.r.world.turretRad()));
                 double truth = Math.toDegrees(run.r.world.turretRad());
                 if (run.shots() > shots[0] && (!s.turretZeroValid || Math.abs(run.errorDeg()) > 6.0)) {
                     wrongShots[0]++;
@@ -193,7 +192,6 @@ public class AutoConfirmSimTest {
                     - r.world.turretRad());
         }
 
-        int k;
         int shots() {
             return r.world.balls().launcher().launches;
         }

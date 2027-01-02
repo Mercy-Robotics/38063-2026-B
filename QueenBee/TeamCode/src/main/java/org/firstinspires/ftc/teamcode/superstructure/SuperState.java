@@ -353,7 +353,6 @@ public final class SuperState {
         r.putDouble(liftM);
         r.putDouble(liftSpeedMps);
         r.putBool(turretZeroValid);
-        r.putBool(turretUntagged);
         r.putDouble(turretZeroRad);
         r.putBool(liftZeroValid);
         r.putLong(liftZeroCounts);
@@ -408,7 +407,6 @@ public final class SuperState {
         liftM = r.getDouble();
         liftSpeedMps = r.getDouble();
         turretZeroValid = r.getBool();
-        turretUntagged = r.getBool();
         turretZeroRad = r.getDouble();
         liftZeroValid = r.getBool();
         liftZeroCounts = r.getLong();

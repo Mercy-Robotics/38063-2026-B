@@ -17,7 +17,8 @@ What still has to be done on the robot and the field. Enter each result, then ru
   turret on the LEFT stop, hands off, hold RS 1 s, read on the Driver Station that the zero is set. LEFT is
   counter-clockwise seen from above. In QB Auto the first line changes from `TURRET NOT CONFIRMED` to
   `Turret set by hand, no tag yet.` and to `Turret confirmed.` once a tag agrees (often only after START).
-  `TURRET CONFIRM REFUSED`: a tag or the encoder disagrees, so push it to the stop and hold RS again. A turret
+  `TURRET CONFIRM REFUSED`: a tag or the encoder disagrees, so push it to the stop and hold RS again,
+  or the robot stands crooked on its start: set it straight first. A turret
   confirmed away from the stop is dropped and re-homed once a tag, or 3 s of no tag, shows it; that can cost AUTO.
   Forgotten, AUTO does not shoot for about 20 s.
 - FLOWER pipe color: all green, leave the camera FLOWER check on. Any yellow pipe, hold LT for 1 s in INIT (QB Auto or

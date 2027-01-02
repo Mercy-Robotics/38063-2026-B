@@ -816,7 +816,6 @@ public class SuperstructureRegressionTest {
         assertEquals(SuperState.Zero.FAULT, r.s().zero);
     }
 
-    /** The driver's reverse stalls once; let go, and COLLECT feeds again without another press. */
     /** Aimed at a HIVE with fresh frames showing no tag, an unjudged hand zero goes; with no frames, or a tag, never. */
     @Test
     public void aHandZeroThatSeesNothingAtItsAimIsDroppedOnce() {
@@ -841,7 +840,7 @@ public class SuperstructureRegressionTest {
                 r.req.ask(Goal.SCORE, Requests.Source.DRIVER);
                 r.loop();
             }
-            assertEquals("view " + view + " dead " + r.sup.zero.encoderDead() + " power " + r.out.turret.power + " zero " + r.sup.zero.event(), view < 0, !r.sup.zero.valid());
+            assertEquals("view " + view, view < 0, !r.sup.zero.valid());
         }
     }
 
@@ -877,6 +876,7 @@ public class SuperstructureRegressionTest {
         assertFalse(r.sup.zero.valid());
     }
 
+    /** The driver's reverse stalls once; let go, and COLLECT feeds again without another press. */
     @Test
     public void theIndexerFeedsAgainAfterAStalledReverseIsLetGo() {
         SuperRig r = new SuperRig();

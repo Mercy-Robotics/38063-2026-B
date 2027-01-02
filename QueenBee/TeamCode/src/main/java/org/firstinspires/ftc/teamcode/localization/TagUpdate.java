@@ -23,12 +23,16 @@ public final class TagUpdate {
     /** A hand zero this far from what the tags show is wrong (TurretRehome.tagResidualRad). */
     private static final double HAND_ZERO_OFF_RAD = 0.105;
     private static final double HAND_ZERO_WILD_RAD = 0.52; // no pose error a good zero meets makes this [est]
-    private static final double WITNESS_TURRET_RAD = 0.26;
-    private static final double WITNESS_PLACE_M = 0.5;
+    private static final double WITNESS_BEARING_RAD = StrictMath.toRadians(40.0);
     private double witnessErr = Double.NaN;
-    private double witnessTurret;
-    private double witnessX;
-    private double witnessY;
+    private double witnessBearing;
+    private double handBearingRad;
+    // the middle three quarters of the Limelight 3A's 54.5 x 42 deg picture, near and face on enough to read
+    private static final double IN_PICTURE_TAN_X = 0.75 * StrictMath.tan(StrictMath.toRadians(27.25));
+    private static final double IN_PICTURE_TAN_Y = 0.75 * StrictMath.tan(StrictMath.toRadians(21.0));
+    private static final double IN_PICTURE_M = 2.5;
+    private static final double IN_PICTURE_FACE_COS = 0.5;
+    private final double[] face3 = new double[3];
     private static final double HAND_SIGMAS = 3.0;
     private static final double HAND_ELEVATION_RAD = 0.07;
     private int handTags;
@@ -324,6 +328,9 @@ public final class TagUpdate {
         zeroInPose = !in.turretZeroChecked && in.turretZeroValid && (zeroInPose || ctx.lost);
         vision.update(in.limelight);
         out.tagView = tagView(in.limelight);
+        if (out.tagView < 0 && !tagInPicture(in.limelight, vision.captureNs(), oh, mh, rl, ctx)) {
+            out.tagView = 0;
+        }
         RejectReason r = gate(in, vision, oh, mh, rl, u, est, ctx, out, rec);
         out.reason = r;
         if (r != RejectReason.NONE && r != RejectReason.HEADING_JUMP) {
@@ -372,7 +379,7 @@ public final class TagUpdate {
         double zeroErr = checkZero ? turretErrorRad(ll, largestTag(ll, n)) : 0.0;
         // A hand zero, judged by one tag's bearing. Within 6 deg on a pose sure to 6 deg confirms it. Beyond both 6 deg
         // and the pose's 3 sigma it drops it: in INIT at once, on a placed robot; in a match the same error must also
-        // show from another place or turret angle, as the pose's own error would too from one.
+        // show along another direction to the tag, as the pose's own error looks the same from one.
         boolean hand = in.turretZeroUntagged && !checkZero && !ctx.lost && !in.signals.headingSuspect;
         double handErr = Double.NaN;
         if (hand) {
@@ -572,17 +579,49 @@ public final class TagUpdate {
         return ll.valid && largestTag(ll, Math.min(ll.tagCount, LimelightInputs.MAX_TAGS)) >= 0 ? 1 : -1;
     }
 
-    /** The same bearing error was seen before from a clearly other turret angle or robot place. */
+    /** The believed pose puts a tag of the goal HIVE (none picked: of either) well inside the camera's picture. */
+    private boolean tagInPicture(LimelightInputs ll, long tNs, OdomHistory oh, MechanismHistory mh, RangeLayer rl,
+                                 Context ctx) {
+        if (ctx.lost || !rl.seeded() || !oh.sample(tNs, odo3) || !mh.sample(tNs, mech) || !mech.turretValid
+                || !mech.liftValid) {
+            return false;
+        }
+        predictPose(ll, rl, ctx);
+        chain.cameraInField(pred3[0], pred3[1], pred3[2], mech.turretRad, mech.liftM, 0.0, cam);
+        double[] r = cam.r;
+        for (int id = TagMap.ID_MIN; id <= TagMap.ID_MAX; id++) {
+            int hive = TagMap.hiveOf(id);
+            if (goalHive >= 0 && hive != goalHive || hives.confidence(hive) < HiveModel.ASSUMED
+                    || hives.midTip(hive, tNs) || !TagMap.center(id, hives.audUp(hive), pt3)
+                    || !TagMap.normal(id, hives.audUp(hive), face3)) {
+                continue;
+            }
+            double vx = pt3[0] - cam.xM;
+            double vy = pt3[1] - cam.yM;
+            double vz = pt3[2] - cam.zM;
+            double d = Math.sqrt(vx * vx + vy * vy + vz * vz);
+            double ahead = r[0] * vx + r[3] * vy + r[6] * vz;
+            if (d <= IN_PICTURE_M && ahead > 0.0
+                    && Math.abs(r[1] * vx + r[4] * vy + r[7] * vz) <= IN_PICTURE_TAN_X * ahead
+                    && Math.abs(r[2] * vx + r[5] * vy + r[8] * vz) <= IN_PICTURE_TAN_Y * ahead
+                    && -(face3[0] * vx + face3[1] * vy + face3[2] * vz) >= IN_PICTURE_FACE_COS * d) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * The same bearing error was seen before along a clearly other field direction to the tag: a pose error changes
+     * with that direction, a turret error does not.
+     */
     private boolean seenElsewhere(double err) {
         if (Double.isNaN(witnessErr) || Math.abs(Angles.normalize(err - witnessErr)) > p.zeroAgreeRad) {
             witnessErr = err;
-            witnessTurret = mech.turretRad;
-            witnessX = pred3[0];
-            witnessY = pred3[1];
+            witnessBearing = handBearingRad;
             return false;
         }
-        return Math.abs(mech.turretRad - witnessTurret) >= WITNESS_TURRET_RAD
-                || StrictMath.hypot(pred3[0] - witnessX, pred3[1] - witnessY) >= WITNESS_PLACE_M;
+        return Math.abs(Angles.normalize(handBearingRad - witnessBearing)) >= WITNESS_BEARING_RAD;
     }
 
     private void noteZero(Out out, long tCap, double err) {
@@ -638,6 +677,7 @@ public final class TagUpdate {
             err += Angles.normalize(StrictMath.atan2(pt3[1] - cam.yM, pt3[0] - cam.xM) - seen);
         }
         handRangeM = StrictMath.hypot(pt3[0] - cam.xM, pt3[1] - cam.yM);
+        handBearingRad = StrictMath.atan2(pt3[1] - cam.yM, pt3[0] - cam.xM);
         return Angles.normalize(err);
     }
 

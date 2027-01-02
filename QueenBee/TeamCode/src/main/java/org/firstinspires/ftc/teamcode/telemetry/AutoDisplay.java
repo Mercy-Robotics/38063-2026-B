@@ -23,7 +23,7 @@ public final class AutoDisplay {
     /** The first line of AUTO's INIT screen: the hand confirm is the only quick turret zero AUTO has. */
     public static String turretLine(SuperState sup, boolean init) {
         if (sup.zero == SuperState.Zero.INVALID) {
-            return "TURRET CONFIRM REFUSED: the tags or the encoder disagree. Turn it LEFT to its stop, hold RS again.";
+            return "TURRET CONFIRM REFUSED: the tags or the encoder disagree. Turn it LEFT to its stop, hold RS again; or the robot stands crooked on its start.";
         }
         if (sup.turretUntagged) {
             return init ? "Turret set by hand, no tag yet." : "TURRET NOT CHECKED BY A TAG";
