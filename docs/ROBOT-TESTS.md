@@ -95,10 +95,11 @@ to RED and to the planner, and a TeleOp loses the ball count, the lift zero, the
 any HIVE state from AUTO. Enter and confirm them again.
 
 **Empty robot: press D-pad down in INIT until it shows `Balls: 0`.** The flywheel also starts when one ball is counted.
-Glasses on, nobody behind the robot, nobody reaches in before STOP and a still flywheel. In a TeleOp, press STOP within
-1:30 of START, or set `Pit.DISABLE_FORCED_PARK` to true before INIT, and back to false before step 31. A value set only
-live is lost at every power-off: set it again after each one, or use "Write to code" (then rebuild and reinstall). With
-it off, INIT must list `OFF: DISABLE_FORCED_PARK`. If it does not, press STOP within 1:30.
+Glasses on, nobody behind the robot, nobody reaches in before STOP and a still flywheel. **Forced park:** only QB TeleOp parks by itself. QB Manual TeleOp
+never does (its INIT shows `Forced park OFF: park by hand`), except with the version for steps 1 to 10, which parks in both.
+Where it can park, press STOP within 1:30 of START, or set `Pit.DISABLE_FORCED_PARK` to true before INIT, and back to false
+before step 31. A value set only live is lost at every power-off: set it again after each one, or use "Write to code" (then
+rebuild and reinstall). With it off, INIT must list `OFF: DISABLE_FORCED_PARK`. If it does not, press STOP within 1:30.
 
 **From step 16 on:** before every START, power off and check by eye that the gate finger is closed.
 
@@ -158,10 +159,10 @@ do not run the indexer backward, and tell the team.
 **One ball at a time:** until step 20a has passed, have only one ball in the robot whenever the gate turns (step 20a itself
 loads two). After step 17, take the four balls out by hand with the power off.
 
-**Forced park, steps 17 to 21a:** in a TeleOp, press STOP within 1:30 of START, or have `Pit.DISABLE_FORCED_PARK` true.
-The robot knows its position when tags are in view (step 20a), and it would then drive its wheels on the blocks. A value
-set only live is lost at every power-off: set it again, or write it to code. INIT must list `OFF: DISABLE_FORCED_PARK`.
-Set it back to false before step 31.
+**Forced park, steps 17 to 21a:** QB Manual TeleOp never parks by itself, so this is only for a step run in QB TeleOp:
+press STOP within 1:30 of START, or have `Pit.DISABLE_FORCED_PARK` true. The robot knows its position when tags are in view
+(step 20a), and it would then drive its wheels on the blocks. A value set only live is lost at every power-off: set it
+again, or write it to code. INIT must list `OFF: DISABLE_FORCED_PARK`. Set it back to false before step 31.
 
 **Count the balls by eye.** The robot's count can be too low. Look into the robot before each gate turn: nothing
 turning, hands out, from the side, never from behind.
@@ -188,10 +189,11 @@ the gate finger is fully closed. Then start the OpMode again. The code cannot se
 ## On the floor and field
 
 **Empty robot: press D-pad down in INIT until it shows `Balls: 0`.** The flywheel also starts when one ball is counted.
-Glasses on, nobody behind the robot, nobody reaches in before STOP and a still flywheel. In a TeleOp, press STOP within
-1:30 of START, or set `Pit.DISABLE_FORCED_PARK` to true before INIT, and back to false before step 31. A value set only
-live is lost at every power-off: set it again after each one, or use "Write to code" (then rebuild and reinstall). With
-it off, INIT must list `OFF: DISABLE_FORCED_PARK`. If it does not, press STOP within 1:30.
+Glasses on, nobody behind the robot, nobody reaches in before STOP and a still flywheel. **Forced park:** only QB TeleOp parks by itself. QB Manual TeleOp
+never does (its INIT shows `Forced park OFF: park by hand`), except with the version for steps 1 to 10, which parks in both.
+Where it can park, press STOP within 1:30 of START, or set `Pit.DISABLE_FORCED_PARK` to true before INIT, and back to false
+before step 31. A value set only live is lost at every power-off: set it again after each one, or use "Write to code" (then
+rebuild and reinstall). With it off, INIT must list `OFF: DISABLE_FORCED_PARK`. If it does not, press STOP within 1:30.
 
 | # | Do | Pass |
 |---|---|---|
