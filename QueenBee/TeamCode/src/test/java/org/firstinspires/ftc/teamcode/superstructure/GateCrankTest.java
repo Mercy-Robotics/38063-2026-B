@@ -220,6 +220,34 @@ public class GateCrankTest {
         GateCrank.forgetLeftOpen();
     }
 
+    /** A finger held at closed for an unread S2 does not travel, so the gap adds nothing to its phase. */
+    @Test
+    public void aFingerHeldForAnUnreadBeamDoesNotTravel() {
+        for (double gapS : new double[] {0.2, 0.3, 0.45}) {
+            GateCrank g = new GateCrank();
+            g.feed(0.0, false);
+            run(g, 0.0, 1.0, 0.1, false); // the phase is known
+            assertTrue(g.feed(1.0, false));
+            double dt = 0.01;
+            double travel = 0.0;
+            double t = 1.0;
+            double unreadFrom = Double.NaN;
+            for (int k = 0; k < 300 && (g.state() != GateCrank.State.IDLE || k == 0); k++) {
+                t += dt;
+                travel += g.power() / g.feedPower * g.rateTurnsPerS * dt; // last loop's command moved the finger
+                if (Double.isNaN(unreadFrom) && g.state() == GateCrank.State.FINISH_SLOW) {
+                    unreadFrom = t;
+                }
+                boolean unread = t - unreadFrom < gapS;
+                g.unread(unread);
+                g.update(t, dt, false, true);
+            }
+            assertEquals(GateCrank.State.IDLE, g.state());
+            assertEquals("gap " + gapS + ": the finger is where the code says", travel - 1.0, g.phase(), 0.05);
+        }
+        GateCrank.forgetLeftOpen();
+    }
+
     @Test
     public void haltStopsTheFeed() {
         GateCrank g = new GateCrank();

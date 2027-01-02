@@ -279,8 +279,10 @@ public final class GateCrank {
                 }
                 break;
             case FINISH_SLOW:
+                if (power > 0.0) { // a finger held for an unread S2 does not travel
+                    advance(dt, slowPower);
+                }
                 power = slowPower;
-                advance(dt, slowPower);
                 if (s2Edge) {
                     // the ball left late: still suspect, but the phase is known again
                     phase = Math.max(phase, releasePhase);
