@@ -520,7 +520,7 @@ public final class Superstructure implements SuperStep {
                 || lift.state() == SuperState.Lift.REZERO && !lift.timedPush();
         liftJam.update(t, lastLiftCmd, liftMoving ? Math.abs(lastLiftCmd) * liftFree : 0.0,
                 Math.abs(in.lift.rawCountsPerS), in.lift.overCurrent, v, stale || !in.lift.connected, false);
-        double target = mech.shooter.targetRadPerS();
+        double target = mech.enabled ? mech.shooter.targetRadPerS() : 0.0; // in INIT the wheel gets no power, so standing is no jam
         double wheel = mech.shooter.wheelRadPerS();
         flywheelJam.update(t, target > 0.0 ? 1.0 : 0.0, target * Shooter.MAIN_COUNTS_PER_RAD,
                 Math.abs(in.shooter.wheelCountsPerS), in.shooter.wheelOverCurrent, v,
