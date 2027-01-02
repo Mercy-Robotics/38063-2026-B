@@ -66,6 +66,14 @@ public final class GateCrank {
     /** Where it was then (turns), NaN if that was not known, and whether a finished turn had run past closed. */
     private static double leftPhase = Double.NaN;
     private static boolean leftPast;
+    /** When an OpMode last saw it there (ns). */
+    private static long leftNs;
+    /** As long as the turret zero is carried ({@code TurretZero.handoffMaxAgeS}): later a hand may have turned it. */
+    private static final double CARRY_MAX_AGE_S = 30.0;
+
+    private long nowNs;
+    /** {@link #restore} took a phase whose age the first loop has yet to check. */
+    private boolean carried;
 
     /** When the flywheel last had power (ns): the next OpMode's gate waits for that coast too. */
     private static boolean wheelPowered;
@@ -132,6 +140,7 @@ public final class GateCrank {
     /** A new OpMode: a gate left part open is not closed; where the finger is, only if the last one knew. */
     public void restore() {
         failedTurn = false;
+        carried = leftOpen;
         if (leftOpen) {
             phaseKnown = !Double.isNaN(leftPhase);
             phase = phaseKnown ? leftPhase : releasePhase;
@@ -139,7 +148,19 @@ public final class GateCrank {
         }
     }
 
+    /** The loop's real time, before anything else in it: a phase carried for too long is unknown. */
+    public void clock(long ns) {
+        if (carried && (ns - leftNs) * 1e-9 > CARRY_MAX_AGE_S) {
+            phaseKnown = false;
+            phase = releasePhase;
+            finished = false;
+        }
+        carried = false;
+        nowNs = ns;
+    }
+
     private void leave() {
+        leftNs = nowNs;
         leftOpen = !closed();
         leftPhase = phaseKnown && state != State.FAULT ? phase : Double.NaN;
         leftPast = ranPast();

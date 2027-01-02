@@ -173,6 +173,7 @@ public final class Superstructure implements SuperStep {
 
     @Override
     public void update(Inputs in, RobotState state, Requests req, LoopContext ctx, Outputs out) {
+        gate.clock(ctx.nowNs);
         SuperState s = state.sup;
         s.clearEvents();
         clamp.beginLoop();

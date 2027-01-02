@@ -7,6 +7,7 @@
 superstructure.GateCrank#leftOpen -- the finger is where the last OpMode left it; carrying it over is the intent
 superstructure.GateCrank#leftPhase -- goes with leftOpen: where the finger was, NaN if the last OpMode did not know
 superstructure.GateCrank#leftPast -- goes with leftPhase: that phase is travel past closed after a finished turn
+superstructure.GateCrank#leftNs -- goes with leftPhase: how old it is, so that an old one is not trusted
 superstructure.GateCrank#wheelPowered -- the flywheel coasts into the next OpMode; its gate must wait for it
 superstructure.GateCrank#wheelPoweredNs -- goes with wheelPowered: when it last had power
 

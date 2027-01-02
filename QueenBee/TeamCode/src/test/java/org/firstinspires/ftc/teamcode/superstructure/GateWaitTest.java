@@ -153,6 +153,23 @@ public class GateWaitTest {
         assertTrue(which + ": closed in the end", r.sup.gate.closed());
     }
 
+    /** The next OpMode trusts the carried phase for 30 s: after that a hand may have moved the finger. */
+    @Test
+    public void aCarriedGatePhaseExpires() {
+        for (double gapS : new double[] {29.0, 31.0}) {
+            SuperRig r = teleOp(0);
+            SuperRig next = new SuperRig(); // built first: building forgets the last gate
+            leavePast(r, 0.3);
+            r.sup.gate.halt();
+            next.ctx.tS = r.ctx.tS + gapS;
+            next.sup.reset(next.state, next.ctx.tS);
+            next.loop();
+            assertEquals(gapS + " s", gapS < 30.0, next.sup.gate.phaseKnown());
+            assertFalse(next.sup.gate.closed());
+            assertFalse(next.sup.gate.mayPush());
+        }
+    }
+
     /** After Y the push waits as long, then runs. */
     @Test
     public void aDeadEncoderDoesNotPushAfterTheRetryIntoACoastingWheel() {
