@@ -24,15 +24,38 @@ public class TeleOpRunnerTest {
         r.step();
     }
 
-    @Test
-    public void startUsesUpAutosAllianceAndKeepsItForThisOpMode() {
-        RobotRunner.ALLIANCE_CARRY.picked = Alliance.BLUE;
+    private static TeleOpRunner started(TeleOpRig r) {
         TeleOpRunner run = new TeleOpRunner(Bindings.OpMode.QB_TELEOP, "QB TeleOp");
         run.parts = (HardwareParts) new HardwareFixture(run).parts();
-        run.adopt(new TeleOpRig().prog);
+        run.adopt(r.prog);
         run.start();
-        assertNull(RobotRunner.ALLIANCE_CARRY.picked);
-        assertSame(Alliance.BLUE, run.alliance());
+        return run;
+    }
+
+    @Test
+    public void aRestartedTeleOpKeepsAutosAlliance() {
+        RobotRunner.ALLIANCE_CARRY.initLoop(true, false, Alliance.RED);
+        assertSame(Alliance.BLUE, started(new TeleOpRig()).alliance());
+        assertSame(Alliance.BLUE, started(new TeleOpRig()).alliance());
+    }
+
+    @Test
+    public void anOldPickIsAnotherMatchs() {
+        RobotRunner.ALLIANCE_CARRY.pick(Alliance.BLUE);
+        RobotRunner.ALLIANCE_CARRY.pickedNs -= (long) ((RobotRunner.AllianceCarry.MAX_AGE_S + 1.0) * 1e9);
+        assertSame(Alliance.RED, started(new TeleOpRig()).alliance());
+    }
+
+    @Test
+    public void aRestartKeepsTheDriversCorrection() {
+        RobotRunner.ALLIANCE_CARRY.pick(Alliance.BLUE);
+        TeleOpRig r = new TeleOpRig();
+        TeleOpRunner run = started(r);
+        loop(run, r);
+        r.hold(0, GamepadInputs.DPAD_LEFT);
+        loop(run, r);
+        run.alliance();
+        assertSame(Alliance.RED, started(new TeleOpRig()).alliance());
     }
 
     @Test
@@ -49,7 +72,7 @@ public class TeleOpRunnerTest {
 
     @Test
     public void teleOpStartsWithAutosAllianceAndTheDriverCanChangeIt() {
-        RobotRunner.ALLIANCE_CARRY.picked = Alliance.BLUE;
+        RobotRunner.ALLIANCE_CARRY.pick(Alliance.BLUE);
         TeleOpRunner run = new TeleOpRunner(Bindings.OpMode.QB_TELEOP, "QB TeleOp");
         TeleOpRig r = new TeleOpRig();
         run.adopt(r.prog);

@@ -62,15 +62,7 @@ final class TeleOpRunner extends RobotRunner {
     /** The program of this OpMode, and AUTO's alliance for it. */
     void adopt(TeleOpProgram p) {
         program = p;
-        fromAuto = ALLIANCE_CARRY.picked;
-    }
-
-    @Override
-    void start() {
-        super.start();
-        if (started()) {
-            ALLIANCE_CARRY.picked = null; // used up, as the turret zero: fromAuto keeps it for this OpMode
-        }
+        fromAuto = ALLIANCE_CARRY.current();
     }
 
     void loop() {
@@ -100,6 +92,7 @@ final class TeleOpRunner extends RobotRunner {
     @Override
     public Alliance alliance() {
         if (program != null && program.intent().allianceSet()) {
+            ALLIANCE_CARRY.pick(program.intent().alliance()); // a restart keeps the driver's correction too
             return program.intent().alliance();
         }
         return fromAuto != null ? fromAuto : Alliance.RED;

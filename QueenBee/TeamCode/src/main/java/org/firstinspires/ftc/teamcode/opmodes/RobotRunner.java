@@ -34,14 +34,27 @@ abstract class RobotRunner implements MatchSource {
     static final AllianceCarry ALLIANCE_CARRY = new AllianceCarry();
 
     static final class AllianceCarry {
+        /** An older pick is another match's (s): longer than one match, so a restarted TeleOp keeps it. */
+        static final double MAX_AGE_S = 600.0;
         /** Null: nobody picked one. */
         Alliance picked;
+        long pickedNs;
+
+        void pick(Alliance a) {
+            picked = a;
+            pickedNs = System.nanoTime();
+        }
+
+        /** The pick, or null with none or an old one. */
+        Alliance current() {
+            return (System.nanoTime() - pickedNs) * 1e-9 <= MAX_AGE_S ? picked : null;
+        }
 
         /** QB Auto's INIT, every loop: X is BLUE, B is RED, and a press is a pick. */
         Alliance initLoop(boolean x, boolean b, Alliance current) {
             Alliance a = x ? Alliance.BLUE : b ? Alliance.RED : current;
             if (x || b) {
-                picked = a;
+                pick(a);
             }
             return a;
         }
