@@ -73,8 +73,8 @@ public final class LiftMachine {
     public double rezeroProbeS = 0.4;
     /** A count move that proves the encoder, about 2 mm. */
     public double rezeroMoveCounts = 10.0;
-    /** The downward push with the shovel out (s): the whole travel takes about 1.8 s at 9 V. MEASURE */
-    public double rezeroBailPushS = 2.0;
+    /** The downward push with the shovel out (s): the whole travel takes an estimated 2.1 s at 9 V. MEASURE */
+    public double rezeroBailPushS = 3.0;
     /** A stalled move down ends as a REZERO only this close to the bottom stop: a jam higher up is no zero (m). */
     public double seatZoneM = 0.020;
     /** Less power than this is no upward push: a held height gets only the gravity term (kG 0.04). */
@@ -203,6 +203,11 @@ public final class LiftMachine {
             downS = 0.0;
         }
         rezeroCounted |= Math.abs(in.rawCounts - rezeroStartRaw) >= rezeroMoveCounts;
+        if (!Double.isNaN(probeSinceS) && in.shovelOut && !rezeroCounted) {
+            // the bail fell during the probe: no more up
+            probeSinceS = Double.NaN;
+            downS = 0.0;
+        }
         if (!Double.isNaN(probeSinceS)) {
             if (!rezeroCounted) {
                 if (pushS >= rezeroProbeS - 1e-9) {

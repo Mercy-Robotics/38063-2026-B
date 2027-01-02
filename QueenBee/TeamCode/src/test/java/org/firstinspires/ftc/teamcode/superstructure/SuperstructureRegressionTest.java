@@ -451,7 +451,8 @@ public class SuperstructureRegressionTest {
             }
             double servoDeg = map.servoDegFor(4.0);
             boolean sent = false;
-            for (int k = 0; k < 150; k++) {
+            // 250 loops: with the bail out the lift now pushes down for rezeroBailPushS (3 s) before the bail may move
+            for (int k = 0; k < 250; k++) {
                 r.in.shovel.feedbackV[0] = 0.5 + servoDeg / map.insertServoDeg() * 2.0;
                 r.loop();
                 assertFalse("loop " + k + ": FAULT", r.sup.shovel.faulted());
@@ -637,9 +638,9 @@ public class SuperstructureRegressionTest {
     @Test
     public void aDeadLiftEncoderNeverPushesUpUntilTheBailIsStowed() {
         for (double from : new double[] {0.0, 0.060, 0.148}) {
-            for (double dt : new double[] {0.02, 0.03, 0.05, 0.15}) {
-                FallenBail b = new FallenBail(dt, from, false, 14.0, true, false);
-                String at = from + " m, " + dt + " s";
+            for (double[] c : new double[][] {{0.02, 14}, {0.03, 14}, {0.05, 14}, {0.15, 14}, {0.02, 10}, {0.02, 9}}) {
+                FallenBail b = new FallenBail(c[0], from, false, c[1], true, false);
+                String at = from + " m, " + c[0] + " s, " + c[1] + " V";
                 assertTrue(at + ": the bail never stowed", b.stowed);
                 assertTrue(at + ": up power " + b.upBeforeStow, b.upBeforeStow <= 0.0);
                 assertTrue(at + ": lift at stow " + b.heightAtStowM, b.heightAtStowM <= 0.005);
@@ -657,6 +658,27 @@ public class SuperstructureRegressionTest {
             assertTrue(from + ": up " + b.upBeforeStow, b.upBeforeStow <= 0.0);
             assertTrue(from + "", b.r.sup.lift.zeroValid() && !b.r.sup.lift.provisional() && b.r.sup.lift.down());
             assertTrue(from + ": height " + b.r.sup.lift.heightM(), Math.abs(b.r.sup.lift.heightM()) <= 0.002);
+        }
+    }
+
+    /** The shovel is in, the probe is pushing up, and the bail falls out. */
+    @Test
+    public void aBailThatFallsDuringTheProbeEndsTheUpwardPush() {
+        LiftMachine.In in = new LiftMachine.In();
+        LiftMachine m = new LiftMachine();
+        SuperState s = new SuperState();
+        in.started = true;
+        in.upSent = true;
+        for (int k = 0; k < 100 && !(m.power() > 0.0); k++) {
+            in.tS = 0.02 * k;
+            m.update(in, s);
+        }
+        assertTrue("no probe", m.power() > 0.0);
+        in.shovelOut = true;
+        for (int k = 0; k < 100; k++) {
+            in.tS += 0.02;
+            m.update(in, s);
+            assertTrue("loop " + k + ": up " + m.power(), m.power() <= 0.0);
         }
     }
 
