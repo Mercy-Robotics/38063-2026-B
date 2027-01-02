@@ -140,8 +140,55 @@ public class IndexMachineTest {
         ticks += 20.0;
         step();
         assertEquals(1, m.hidden());
+        assertFalse("not yet told", m.heldByLimit());
+        t += m.heldTellS;
+        step();
         assertTrue(m.heldByLimit());
         assertEquals(3, s.heldCount);
+    }
+
+    @Test
+    public void aCleanPurgeForgetsTheUnreadBalls() {
+        known(0);
+        in.intakeTicks = 0.0;
+        in.collect = true;
+        step();
+        in.s1PassStart = true;
+        step();
+        ticks += 200.0; // more lane travel than four balls need
+        step();
+        in.s1PassEnd = true;
+        step();
+        assertTrue(m.hidden() > 0);
+        s.queue.clear();
+        s.heldCount = 0;
+        s.countKnown = false;
+        step();
+        t += m.purgeS;
+        step();
+        assertTrue(s.countKnown);
+        assertEquals(0, m.hidden());
+    }
+
+    @Test
+    public void aThirdBallInAWideWindowDoesNotTellThePlannerFull() {
+        known(2);
+        in.intakeTicks = 0.0;
+        in.collect = true;
+        step();
+        in.s1PassStart = true;
+        step();
+        for (int i = 0; i < 9; i++) { // 65 mm of travel, the window by the CAD
+            ticks += 5.0;
+            in.intakeTicks += 7.0;
+            step();
+            assertFalse(m.heldByLimit());
+        }
+        in.s1PassEnd = true;
+        step();
+        assertEquals(3, s.heldCount);
+        assertEquals(0, m.hidden());
+        assertFalse(m.heldByLimit());
     }
 
     @Test

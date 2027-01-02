@@ -4,6 +4,7 @@ import org.firstinspires.ftc.teamcode.RobotState;
 import org.firstinspires.ftc.teamcode.game.BallQueue;
 import org.firstinspires.ftc.teamcode.game.BallType;
 import org.firstinspires.ftc.teamcode.game.FieldFrames;
+import org.firstinspires.ftc.teamcode.superstructure.SuperState;
 import org.firstinspires.ftc.teamcode.world.BallKind;
 import org.firstinspires.ftc.teamcode.world.WorldView;
 
@@ -112,7 +113,8 @@ public final class WorldSnapshot {
         vxMps = blue ? -s.vxMPerS : s.vxMPerS;
         vyMps = blue ? -s.vyMPerS : s.vyMPerS;
         poseTrusted = s.poseTrusted;
-        heldCount = s.sup.limitCount();
+        // held for G407 with fewer counted: no room, so go and shoot
+        heldCount = (s.sup.ledFlags & SuperState.LED_INTAKE_HELD) != 0 ? 4 : s.sup.limitCount();
         fillHeld(s.sup.queue);
         ourUpIsAudience = blue != w.ourUpIsAudience(); // a half turn swaps the audience side and the rear
         for (int i = 0; i < WorldView.FILL_BINS; i++) {

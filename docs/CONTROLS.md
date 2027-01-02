@@ -8,6 +8,8 @@ the gamepad 2 target picker and hint presses, and the MANUAL preset steps. Mode 
 Menu are never used in INIT. Kinetic's competition-mode auto picker does not run in QB Auto; the INIT rows below are its
 only INIT controls.
 
+**A fifth ball in the robot (G407):** push it out at once, before the next shot: let go of RB, hold A until the extra ball is out on the floor, and drive away from it. The robot's count can miss it, so watch the intake.
+
 ## QB TeleOp
 
 ### INIT

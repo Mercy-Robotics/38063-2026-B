@@ -16,9 +16,9 @@ public final class IndexerPath {
     public static final double S1_S = 0.05;
     public static final double S1_HALF_WINDOW_M = 0.015;
     /**
-     * S1_HALF_WINDOW_M is an estimate. From the CAD (the window and ball center heights, the chip's distance, and the
-     * ball's radius), a centered POLLEN reads under 40 mm over about 65 mm of travel; the lane lets it sit off center,
-     * so 37 to 71 mm. MEASURE. A field so that a test can use the centered value.
+     * S1_HALF_WINDOW_M is an estimate. From the CAD (a centered POLLEN, the V3 sensor at its place, a reading under the
+     * 40 mm limit) S1 sees about 65 mm of travel; the lane lets a ball sit off center, so 37 to 71 mm. The sensor's
+     * limit is an estimate too: ROBOT-TESTS step 17d measures the window. A field so that a test can use 65 mm.
      */
     public double s1HalfWindowM = S1_HALF_WINDOW_M;
     /** S2's beam on the path (the CAD beam height up the column). */

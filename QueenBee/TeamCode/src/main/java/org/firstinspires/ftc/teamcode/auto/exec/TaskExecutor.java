@@ -285,7 +285,8 @@ public final class TaskExecutor implements TaskExecution {
         double eh = Double.isNaN(task.headingRad) ? lane[Lanes.H] : task.headingRad;
         double sweepS = id == Lanes.GARDEN ? cfg.gardenSweepS : lane[Lanes.LEN] / cfg.laneSweepMps;
         boolean arrived = pose(goal, ex, ey, eh, cfg.laneSweepMps / FULL_MPS, TOL_M);
-        boolean full = sup.countKnown && sup.heldCount >= 4;
+        boolean full = sup.countKnown && sup.heldCount >= 4
+                || (sup.ledFlags & SuperState.LED_INTAKE_HELD) != 0;
         if (arrived || full) {
             finish(Status.SUCCEEDED);
         } else if (phaseS > sweepS * TIMEOUT_FACTOR + TIMEOUT_PAD_S) {

@@ -27,7 +27,10 @@ public class ControlsDocsTest {
                 + " hold, except Menu,\nthe gamepad 2 target picker and hint presses, and the MANUAL preset steps."
                 + " Mode changes are 1 s holds. A, B, and\nMenu are never used in INIT."
                 + " Kinetic's competition-mode auto picker does not run in QB Auto; the INIT rows below are its\n"
-                + "only INIT controls.\n");
+                + "only INIT controls.\n\n"
+                + "**A fifth ball in the robot (G407):** push it out at once, before the next shot: let go of RB, hold A"
+                + " until the extra ball is out on the floor, and drive away from it. The robot's count can miss it, so"
+                + " watch the intake.\n");
         for (Bindings.OpMode o : Bindings.OpMode.values()) {
             sb.append("\n## ").append(o.driverStationName).append("\n");
             for (Bindings.Phase ph : Bindings.Phase.values()) {

@@ -7,6 +7,7 @@ import static org.junit.Assert.assertTrue;
 import org.firstinspires.ftc.teamcode.RobotState;
 import org.firstinspires.ftc.teamcode.config.generated.QbConfig;
 import org.firstinspires.ftc.teamcode.game.FieldFrames;
+import org.firstinspires.ftc.teamcode.superstructure.SuperState;
 import org.firstinspires.ftc.teamcode.world.BallKind;
 import org.firstinspires.ftc.teamcode.world.PartnerPreset;
 import org.firstinspires.ftc.teamcode.world.WorldTable;
@@ -54,6 +55,19 @@ public class PlanContractsTest {
         assertEquals(0.5, b.xM, 0.0);
         assertEquals(7L, b.seq);
         assertEquals(1.0, b.fillPmf[15], 0.0);
+    }
+
+    @Test
+    public void anIntakeHeldForG407LeavesThePlannerNoRoom() {
+        RobotState s = new RobotState();
+        s.sup.countKnown = true;
+        s.sup.heldCount = 3;
+        WorldSnapshot a = new WorldSnapshot();
+        a.fill(new WorldTable(), s, 1.0, Horizon.AUTO, 1L);
+        assertEquals(3, a.heldCount);
+        s.sup.ledFlags = SuperState.LED_INTAKE_HELD;
+        a.fill(new WorldTable(), s, 1.0, Horizon.AUTO, 2L);
+        assertEquals(4, a.heldCount);
     }
 
     @Test

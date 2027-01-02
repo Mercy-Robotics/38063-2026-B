@@ -119,7 +119,7 @@ public final class SuperState {
     /** Sage. */
     public static final int LED_COLLECTING = 1 << 7;
     /** No light; the Driver Station says that the intake stands for G407. */
-    public static final int LED_INTAKE_HELD = 1 << 8;
+    public static final int LED_INTAKE_HELD = 1 << 10;
 
     /** Holding the intake while full (G407). */
     public static final int RUMBLE_FULL = 1;

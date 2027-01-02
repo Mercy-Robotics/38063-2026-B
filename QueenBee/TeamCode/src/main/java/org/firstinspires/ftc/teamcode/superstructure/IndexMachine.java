@@ -94,6 +94,8 @@ public final class IndexMachine {
     public double passSlackM = 0.040;
     /** A lane under this share of its command is held by a ball: nothing passes S1. */
     public double passLaneShare = 0.4;
+    /** An open pass that fills the G407 limit this long (s) is told to the planner and the driver. */
+    public double heldTellS = 0.5;
     public double gentleReversePower = -0.4;
     public double rejectReversePower = -0.45;
     public double rejectS = 0.5;
@@ -128,6 +130,8 @@ public final class IndexMachine {
             QbConfig.Intake.ROLLER_SURFACE_SPEED_MPS / new Intake(null).freeCountsPerS;
     private static final double LANE_M_PER_TICK =
             QbConfig.Indexer.BALL_SPEED_MPS / new Indexer(null).freeCountsPerS;
+    /** Probe only, never for main. */
+    public static int probeUpper;
     public final PassMeter pass = new PassMeter();
     private static final String[] NAMES = {"Intake.ROLLER_POWER", "Indexer.FORWARD_POWER"};
     private final Tunables tunables = new Tunables(NAMES);
@@ -154,6 +158,7 @@ public final class IndexMachine {
     /** Balls that joined an ended pass and that the count did not get. */
     private int unread;
     private boolean heldByLimit;
+    private double heldSinceS = Double.NaN;
     private boolean unseenAtGate;
     private boolean wasFeeding;
     private boolean fedUnseen;
@@ -194,6 +199,7 @@ public final class IndexMachine {
         passLaneM = 0.0;
         unread = 0;
         heldByLimit = false;
+        heldSinceS = Double.NaN;
         s.index = state;
         s.heldCount = 0;
         s.countKnown = false;
@@ -316,6 +322,7 @@ public final class IndexMachine {
             if (t - purgeStartS >= purgeS) {
                 if (!purgeDirty) {
                     s.countKnown = true; // 0 with nothing counted, else the old count
+                    unread = s.heldCount == 0 ? 0 : unread;
                 }
                 purgeStartS = Double.NaN;
             }
@@ -330,8 +337,12 @@ public final class IndexMachine {
         }
         // an upper limit, for G407 only: the count and the volley stay with what was read
         boolean full = limit + hidden() >= in.countCap;
+        probeUpper = limit + hidden();
         boolean last = limit >= in.countCap - 1;
-        heldByLimit = in.collect && full && limit < in.countCap;
+        // an open pass raises the upper limit for a moment in ordinary collecting, so the planner waits
+        boolean over = full && limit < in.countCap;
+        heldSinceS = !over ? Double.NaN : Double.isNaN(heldSinceS) ? t : heldSinceS;
+        heldByLimit = over && s.heldCount > 0 && (limit + unread >= in.countCap || t - heldSinceS >= heldTellS);
         double collectPower = Math.min(intakePower, last ? lastBallPower
                 : slowForS1(nextBallPower, QbConfig.Intake.ROLLER_SURFACE_SPEED_MPS, lastBallPower, loopS));
         boolean rejecting = !Double.isNaN(rejectUntilS) && t < rejectUntilS;
@@ -438,7 +449,7 @@ public final class IndexMachine {
         return unread + (pass.open() ? balls(Math.max(passIntakeM, passLaneM) + mouthToS1M) : 0);
     }
 
-    /** The intake stands for the G407 limit although fewer balls are counted. */
+    /** No room under the G407 limit although fewer balls are counted: after a pass, or for {@link #heldTellS}. */
     public boolean heldByLimit() {
         return heldByLimit;
     }
@@ -475,6 +486,7 @@ public final class IndexMachine {
                     faultCleared |= in.s2Fault;
                     s.queue.clear(); // the count was too high: the lane is empty
                     s.heldCount = 0;
+                    unread = 0;
                 } else if (!in.s2Fault && ++unseenMisses >= unseenTries) {
                     unseenMisses = 0;
                     s.countKnown = false; // nothing left: the purge turns the lane back and looks again

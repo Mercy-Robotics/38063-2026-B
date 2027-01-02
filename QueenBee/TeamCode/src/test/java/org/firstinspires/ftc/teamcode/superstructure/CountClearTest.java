@@ -98,6 +98,16 @@ public class CountClearTest {
     }
 
     @Test
+    public void emptyTurnsAlsoForgetTheUnreadBalls() throws Exception {
+        known(3);
+        java.lang.reflect.Field unread = IndexMachine.class.getDeclaredField("unread");
+        unread.setAccessible(true);
+        unread.setInt(m, 1);
+        assertClearsAfterAFullRunOfEmptyTurns();
+        assertEquals(0, m.hidden());
+    }
+
+    @Test
     public void aCountThatIsTooHighClears() {
         known(3);
         assertClearsAfterAFullRunOfEmptyTurns();
