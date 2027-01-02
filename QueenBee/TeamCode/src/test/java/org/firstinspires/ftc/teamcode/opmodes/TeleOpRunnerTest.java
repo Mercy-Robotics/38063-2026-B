@@ -66,7 +66,7 @@ public class TeleOpRunnerTest {
         TeleOpRig r = new TeleOpRig();
         TeleOpRunner run = started(r);
         loop(run, r);
-        r.hold(0, GamepadInputs.DPAD_LEFT);
+        r.hold(0, GamepadInputs.DPAD_RIGHT);
         loop(run, r);
         run.alliance();
         assertSame(Alliance.BLUE, started(new TeleOpRig()).alliance());
